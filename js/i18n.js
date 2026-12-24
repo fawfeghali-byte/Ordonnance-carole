@@ -198,6 +198,7 @@ const EN = {
   'Matricielle (à impact)': 'Dot-matrix (impact)',
   'Marque tous les feuillets carbone en un seul passage : une seule impression sur la liasse complète.': 'Marks all carbon copies in one pass: a single print on the complete set.',
   Police: 'Font',
+  'Texte en gras (plus lisible sur les copies rose et jaune)': 'Bold text (easier to read on the pink and yellow copies)',
   'Taille du texte (pt)': 'Text size (pt)',
   'Taille minimale si le texte est long (pt)': 'Minimum size when text is long (pt)',
   'Dans la fenêtre d’impression du navigateur : Marges « Aucune », Échelle « 100 % », et décochez « En-têtes et pieds de page ». À régler une seule fois.':

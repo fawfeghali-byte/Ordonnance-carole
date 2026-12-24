@@ -16,7 +16,7 @@ export function fit(text, field, settings) {
   const min = Math.min(size, settings.minFontSize);
   // Champ sur plusieurs lignes : capacité = largeur × nombre de lignes qui tiennent dans la hauteur.
   const room = (pt) => (field.wrap ? field.w * Math.max(1, Math.floor(field.h / (pt * 0.3528 * 1.15))) * 0.9 : field.w);
-  const width = (pt) => textWidthMm(text, pt, settings.fontFamily);
+  const width = (pt) => textWidthMm(text, pt, settings.fontFamily, settings.bold);
   while (size > min && width(size) > room(size)) size = Math.max(min, size - 0.25);
   return { size, overflow: width(size) > room(size) + 0.05 };
 }
@@ -59,7 +59,7 @@ export function renderPage(layout, settings, page, opts = {}) {
   const { w, h: ph } = layout.page;
   const { dx = 0, dy = 0 } = layout.offset || {};
   const overflows = [];
-  const el = h('div', { class: 'page' + (opts.guides ? ' guides' : ''), style: { width: w + 'mm', height: ph + 'mm', fontFamily: settings.fontFamily } });
+  const el = h('div', { class: 'page' + (opts.guides ? ' guides' : ''), style: { width: w + 'mm', height: ph + 'mm', fontFamily: settings.fontFamily, fontWeight: settings.bold ? '700' : '400' } });
   if (opts.scan) el.append(h('img', { class: 'scan', src: opts.scan, alt: '', style: { opacity: opts.scanOpacity ?? 1 } }));
   if (opts.guides) {
     el.append(h('div', { class: 'guide-frame' }));

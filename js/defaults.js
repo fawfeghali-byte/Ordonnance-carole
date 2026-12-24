@@ -45,6 +45,7 @@ export const DEFAULT_SETTINGS = {
   copies: 3, // pour jet d'encre / laser : un passage par feuillet
   fontFamily: 'Arial, Helvetica, sans-serif',
   fontSize: 10,
+  bold: true, // texte gras : plus lisible sur les copies rose et jaune
   minFontSize: 7.5,
   autoLockMin: 10,
   scanOpacity: 1,
