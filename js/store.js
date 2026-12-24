@@ -1,6 +1,6 @@
 // Stockage local chiffré (IndexedDB) + synchronisation chiffrée de bout en bout (Supabase, facultatif).
 import { deriveKeys, importKey, exportKey, encryptJSON, decryptJSON } from './crypto.js';
-import { DEFAULT_LAYOUT, DEFAULT_SETTINGS, DEFAULT_SCAN } from './defaults.js';
+import { DEFAULT_LAYOUT, FORM_LAYOUT, DEFAULT_SETTINGS, DEFAULT_SCAN } from './defaults.js';
 
 const DB_NAME = 'ordonnance-app';
 const SESSION_KEY = 'ordonnance-unlock';
@@ -270,9 +270,9 @@ export const layout = () => structuredClone(get('layout')?.data || DEFAULT_LAYOU
 // Taille, police, champs ajoutés ou masqués restent ceux de la calibration.
 export function previewLayout() {
   const l = layout();
-  const home = new Map(DEFAULT_LAYOUT.fields.map((f) => [f.id, f]));
+  const home = new Map(FORM_LAYOUT.fields.map((f) => [f.id, f]));
   l.offset = { dx: 0, dy: 0 };
-  l.page = { ...DEFAULT_LAYOUT.page };
+  l.page = { ...FORM_LAYOUT.page };
   for (const f of l.fields) {
     const d = home.get(f.id);
     if (d) Object.assign(f, { x: d.x, y: d.y });

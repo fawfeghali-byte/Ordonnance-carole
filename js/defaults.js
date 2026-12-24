@@ -34,10 +34,54 @@ fields.push(f('amountLetters', 'Montant en lettres', 56.5, 154, 49, { h: 5 }));
 
 export const DEFAULT_SCAN = 'assets/formulaire.svg';
 
+// Positions des cases sur le formulaire dessiné : servent à l'aperçu à l'écran (jamais à l'impression).
+export const FORM_LAYOUT = {
+  page: { w: 151, h: 182 },
+  offset: { dx: 0, dy: 0 },
+  fields,
+};
+
+// Positions d'impression par défaut, mesurées sur une vraie ordonnance avec l'Epson LQ-350
+// (le 24/12/2026). C'est le point de départ de tout nouveau compte et du bouton « Réinitialiser ».
+const PRINT_POSITIONS = {
+  patientName: [78.5, 31.5],
+  'birthDate-0': [84, 37.5],
+  'birthDate-1': [95, 37.5],
+  'birthDate-2': [104.5, 37.5],
+  insurance: [13, 48],
+  'date-0': [21.5, 54],
+  'date-1': [28.5, 54],
+  'date-2': [35.5, 52],
+  diseaseCode: [14, 60.5],
+  workStop: [56.5, 48],
+  treatmentDuration: [98, 46.5],
+  actNature: [67, 57.5],
+  consultFee: [67, 62],
+  transportFee: [67, 66.5],
+  treatmentsDone: [115, 56],
+  ordonnanceCount: [112.5, 61],
+  priorAgreement: [111, 66],
+  ns1: [58.5, 80],
+  med1: [69, 78],
+  ns2: [58.5, 89],
+  med2: [69, 88],
+  ns3: [58.5, 99.5],
+  med3: [69, 98.5],
+  ns4: [58.5, 109.5],
+  med4: [69, 107.5],
+  ns5: [58.5, 119.5],
+  med5: [69, 116.5],
+  ns6: [58.5, 130],
+  med6: [69, 128],
+  ns7: [58.5, 140.5],
+  med7: [69, 138.5],
+  amountLetters: [58.5, 150],
+};
+
 export const DEFAULT_LAYOUT = {
   page: { w: 151, h: 182 }, // mesuré à la règle : 15,1 × 18,2 cm
-  offset: { dx: 0, dy: 0 }, // décalage global (calibration de l'imprimante)
-  fields,
+  offset: { dx: 0, dy: -6 }, // décalage global (calibration de l'imprimante)
+  fields: fields.map((fd) => (PRINT_POSITIONS[fd.id] ? { ...fd, x: PRINT_POSITIONS[fd.id][0], y: PRINT_POSITIONS[fd.id][1] } : { ...fd })),
 };
 
 export const DEFAULT_SETTINGS = {
