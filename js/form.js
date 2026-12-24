@@ -62,10 +62,12 @@ export function renderPage(layout, settings, page, opts = {}) {
   const el = h('div', { class: 'page' + (opts.guides ? ' guides' : ''), style: { width: w + 'mm', height: ph + 'mm', fontFamily: settings.fontFamily, fontWeight: settings.bold ? '700' : '400' } });
   if (opts.scan) el.append(h('img', { class: 'scan', src: opts.scan, alt: '', style: { opacity: opts.scanOpacity ?? 1 } }));
   if (opts.guides) {
-    el.append(h('div', { class: 'guide-frame' }));
+    // Le cadre et les croix suivent le décalage de calibration : ils montrent où tombent les bords
+    // de l'ordonnance par rapport au texte imprimé.
+    el.append(h('div', { class: 'guide-frame', style: { left: dx + 'mm', top: dy + 'mm', width: w + 'mm', height: ph + 'mm', right: 'auto', bottom: 'auto' } }));
     for (const [gx, gy] of [[10, 10], [w - 10, 10], [10, ph - 10], [w - 10, ph - 10]])
-      el.append(h('div', { class: 'guide-cross', style: { left: gx + 'mm', top: gy + 'mm' } }));
-    el.append(h('div', { class: 'guide-note', style: { left: '12mm', top: '4mm' } }, `Test d'alignement — ${w} × ${ph} mm — les croix sont à 10 mm des bords`));
+      el.append(h('div', { class: 'guide-cross', style: { left: gx + dx + 'mm', top: gy + dy + 'mm' } }));
+    el.append(h('div', { class: 'guide-note', style: { left: Math.max(4, 12 + dx) + 'mm', top: Math.max(4, 14 + dy) + 'mm' } }, `Test d'alignement — ${w} × ${ph} mm — les croix sont à 10 mm des bords`));
   }
   const medSlots = slots(layout, 'med');
   const nsSlots = slots(layout, 'ns');
