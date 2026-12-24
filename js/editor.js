@@ -50,7 +50,7 @@ export function createEditor(opts) {
   const medRows = h('div', { class: 'meds' });
 
   function refresh() {
-    const layout = store.layout();
+    const layout = store.previewLayout(); // affichage : positions du formulaire, sans calibration
     const settings = store.settings();
     const { pages, count, per } = splitPages(doc, layout);
     pageIndex = Math.min(pageIndex, pages.length - 1);

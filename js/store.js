@@ -265,6 +265,20 @@ export async function dedupeMyDrugs() {
 export const settings = () => ({ ...DEFAULT_SETTINGS, ...(get('settings')?.data || {}) });
 export const saveSettings = (patch) => put('settings', { ...settings(), ...patch }, 'settings');
 export const layout = () => structuredClone(get('layout')?.data || DEFAULT_LAYOUT);
+// Pour l'affichage (aperçu, historique, vignettes) : les champs à leur place sur le formulaire dessiné,
+// sans les décalages de calibration, qui ne servent qu'à l'impression et à l'écran de calibration.
+// Taille, police, champs ajoutés ou masqués restent ceux de la calibration.
+export function previewLayout() {
+  const l = layout();
+  const home = new Map(DEFAULT_LAYOUT.fields.map((f) => [f.id, f]));
+  l.offset = { dx: 0, dy: 0 };
+  l.page = { ...DEFAULT_LAYOUT.page };
+  for (const f of l.fields) {
+    const d = home.get(f.id);
+    if (d) Object.assign(f, { x: d.x, y: d.y });
+  }
+  return l;
+}
 export const saveLayout = (l) => put('layout', l, 'layout');
 export const scan = () => get('scan')?.data?.image || DEFAULT_SCAN;
 export const hasCustomScan = () => !!get('scan')?.data?.image;

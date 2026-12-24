@@ -267,7 +267,7 @@ async function reprint(r) {
 
 // Petit aperçu de la première page, comme une vignette de fichier.
 function thumbnail(r) {
-  const layout = store.layout();
+  const layout = store.previewLayout();
   const settings = store.settings();
   const { pages } = splitPages({ ...docOf(r), split: true }, layout);
   const { el } = renderPage(layout, settings, pages[0], { scan: store.scan(), scanOpacity: settings.scanOpacity });
@@ -469,7 +469,7 @@ export function historyView(nav) {
 
   // --- 3. Fichier ouvert : aperçu et actions ---
   function filePage(p, r) {
-    const layout = store.layout();
+    const layout = store.previewLayout();
     const settings = store.settings();
     const { pages } = splitPages({ ...docOf(r), split: true }, layout);
     let pi = 0;
