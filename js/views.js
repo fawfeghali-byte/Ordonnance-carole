@@ -780,7 +780,25 @@ export function calibrationView(nav) {
           h('div', null, h('button', { type: 'button', class: 'btn', onclick: () => nudge(-1, 0), title: 'Vers la gauche' }, '←'), h('span', { class: 'nudge-val' }, `${layout.offset.dx || 0} ; ${layout.offset.dy || 0} mm`), h('button', { type: 'button', class: 'btn', onclick: () => nudge(1, 0), title: 'Vers la droite' }, '→')),
           h('button', { type: 'button', class: 'btn', onclick: () => nudge(0, 1), title: 'Vers le bas' }, '↓')
         ),
-        h('label', { class: 'field inline' }, h('span', null, 'Pas'), h('select', { class: 'input num', onchange: (e) => (step = +e.target.value) }, [0.1, 0.5, 1, 5].map((v) => h('option', { value: v, selected: v === step }, v + ' mm'))))
+        h('label', { class: 'field inline' }, h('span', null, 'Pas'), h('select', { class: 'input num', onchange: (e) => (step = +e.target.value) }, [0.1, 0.5, 1, 5].map((v) => h('option', { value: v, selected: v === step }, v + ' mm')))),
+        // Réglage automatique : la croix du test est prévue à 10 mm du bord gauche et du haut.
+        (() => {
+          const mx = h('input', { class: 'input num', type: 'number', step: 0.5, min: 0, placeholder: '10' });
+          const my = h('input', { class: 'input num', type: 'number', step: 0.5, min: 0, placeholder: '10' });
+          return h('div', { class: 'measure' },
+            h('p', { class: 'hint' }, 'Ou réglage automatique : sur le test imprimé, mesurez à la règle le centre de la croix en haut à gauche.'),
+            h('div', { class: 'grid two' },
+              h('label', { class: 'field' }, h('span', null, 'Distance au bord gauche (mm)'), mx),
+              h('label', { class: 'field' }, h('span', null, 'Distance au bord du haut (mm)'), my)),
+            h('button', { type: 'button', class: 'btn', onclick: () => {
+              const x = parseFloat(mx.value), y = parseFloat(my.value);
+              if (isNaN(x) && isNaN(y)) return toast('Entrez au moins une mesure.', 'error');
+              if (!isNaN(x)) layout.offset.dx = round((layout.offset.dx || 0) + (10 - x));
+              if (!isNaN(y)) layout.offset.dy = round((layout.offset.dy || 0) + (10 - y));
+              changed(); paintPanel();
+              toast('Décalage corrigé. Enregistrez, puis imprimez un nouveau test pour vérifier.');
+            } }, 'Corriger le décalage'));
+        })()
       ),
       h('section', { class: 'card' },
         h('h3', null, '4. Position de chaque champ'),

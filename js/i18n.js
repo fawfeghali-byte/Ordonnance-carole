@@ -253,6 +253,12 @@ const EN = {
   'Vers la droite': 'Right',
   'Vers le bas': 'Down',
   Pas: 'Step',
+  'Ou réglage automatique : sur le test imprimé, mesurez à la règle le centre de la croix en haut à gauche.': 'Or automatic adjustment: on the printed test, measure the centre of the top-left cross with a ruler.',
+  'Distance au bord gauche (mm)': 'Distance from the left edge (mm)',
+  'Distance au bord du haut (mm)': 'Distance from the top edge (mm)',
+  'Corriger le décalage': 'Correct the offset',
+  'Entrez au moins une mesure.': 'Enter at least one measurement.',
+  'Décalage corrigé. Enregistrez, puis imprimez un nouveau test pour vérifier.': 'Offset corrected. Save, then print a new test to check.',
   '4. Position de chaque champ': '4. Position of each field',
   'Faites glisser un champ sur l’aperçu (poignée à droite pour la largeur), ou saisissez ses valeurs. Le bas de la case = la ligne d’écriture.':
     'Drag a field on the preview (handle on the right for the width), or type its values. The bottom of the box = the writing line.',
