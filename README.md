@@ -54,6 +54,27 @@ The interface is in French or English. No build step, no dependencies: plain HTM
 > expect a few millimetres of error until a test print has been checked against a
 > real form.
 
+## Printer setup (calibrated 24/12/2026)
+
+Epson LQ-350 (24-pin dot-matrix) on the Mac mini, connected by USB (USB 2.0 A-to-B cable).
+
+| Setting | Value |
+| --- | --- |
+| macOS driver | **Epson 24-Pin Series** (built into macOS; Epson has no LQ-350 driver for macOS Tahoe) |
+| Paper size (Mac custom size) | **ordonnance**: 151 × 182 mm, margins **0 / 0 / 0 / 0** |
+| Browser | **Chrome** preferred (Safari shrinks the page to its margins) |
+| Print window | paper size **ordonnance**, margins **None**, scale **100%**, headers and footers **off** |
+| Left paper guide on the printer | **+6** on its scale |
+| App › Réglages › Calibration › décalage | **0 ; -13 mm** |
+| App › Réglages › Imprimante | **Matricielle (à impact)**, **Texte en gras** on |
+| Paper thickness lever | **2** for real 3-part ordonnances, **-1 / 0** for plain-paper tests |
+| Paper lever | single sheets (not tractor) |
+
+How it was measured: printed the calibration test on plain A4 against the left guide; the vertical
+line must be **15.1 cm** from the paper's left edge and the horizontal line **18.2 cm** from its top,
+and a "Médicament" box **7.5 cm** wide. Feed every form the same way: one set at a time, straight,
+against the left guide, top edge first. Don't touch the printer's Micro Adjust buttons.
+
 ## Security
 
 - The password derives (PBKDF2-SHA-256, 600,000 rounds) an AES-256-GCM key that
