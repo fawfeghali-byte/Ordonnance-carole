@@ -58,6 +58,11 @@ Interface in French and English.
   banner while writing an ordonnance for that patient. Never printed; in backups only with patient data.
 - Logo: Lebanese cedar on a prescription sheet (SVG in `js/icons.js`, `assets/logo.svg`).
 
+## Caching
+`_headers` sets `Cache-Control: no-cache` on every file so browsers (iPad Safari especially) revalidate
+and pick up new versions; the stylesheet link in `index.html` also carries a `?v=` version — bump it when
+CSS changes.
+
 ## Testing
 No test suite in the repo. Changes were checked with ad-hoc Playwright scripts against
 `python3 -m http.server`, routing `config.js` to an empty config and aborting `*.supabase.co`
