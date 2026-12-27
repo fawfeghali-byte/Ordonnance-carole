@@ -435,8 +435,8 @@ export function historyView(nav) {
       let folders = hv.q.trim() ? searchPatients(hv.q) : all;
       if (hv.sort === 'name') folders = [...folders].sort((a, b) => (a.name || '￿').localeCompare(b.name || '￿', 'fr'));
       else if (hv.sort === 'old') folders = [...folders].sort((a, b) => a.last - b.last);
-      const recent = hv.q.trim() ? [] : all.flatMap((p) => p.entries).sort((a, b) => b.data.at - a.data.at).slice(0, 6);
-      body.replaceChildren(
+      const recent = hv.q.trim() || store.settings().showRecent === false ? [] : all.flatMap((p) => p.entries).sort((a, b) => b.data.at - a.data.at).slice(0, 6);
+      body.replaceChildren(...[
         recent.length ? h('h3', { class: 'drive-h' }, 'Récents') : null,
         recent.length ? h('div', { class: 'tiles files' }, recent.map((r) => file(r, true))) : null,
         h('h3', { class: 'drive-h' }, 'Patients'),
@@ -445,7 +445,7 @@ export function historyView(nav) {
             ? h('div', { class: 'dlist' }, listHead([['Nom', 'dname'], ['Date de naissance', 'dcol'], ["L'assurance", 'dcol hide-sm'], ['Ordonnances', 'dcol'], ['Dernière', 'dcol hide-sm']]), folders.slice(0, 300).map(folder))
             : h('div', { class: 'tiles' }, folders.slice(0, 300).map(folder))
           : h('p', { class: 'empty' }, hv.q.trim() ? 'Aucun patient ne correspond.' : 'Les ordonnances imprimées apparaîtront ici, rangées dans un dossier par patient.')
-      );
+      ].filter(Boolean));
     };
     fillBody();
     return [bar([['Historique', null]], { search }), body];
@@ -689,6 +689,7 @@ export function settingsView(nav) {
         h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!s.bold, onchange: (e) => set({ bold: e.target.checked }) }), ' Texte en gras (plus lisible sur les copies rose et jaune)'),
         h('div', { class: 'note info' }, 'Dans la fenêtre d’impression du navigateur : Marges « Aucune », Échelle « 100 % », et décochez « En-têtes et pieds de page ». À régler une seule fois.')
       ),
+      h('section', { class: 'card' }, h('h2', null, 'Historique'), h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: s.showRecent !== false, onchange: (e) => set({ showRecent: e.target.checked }) }), ' Afficher les ordonnances récentes')),
       h('section', { class: 'card' }, h('h2', null, 'Calibration du formulaire'), h('p', { class: 'hint' }, 'Dimensions de la page, scan de fond, position de chaque champ et test d’alignement.'), h('button', { type: 'button', class: 'btn primary big', onclick: () => nav.go('calibration') }, 'Ouvrir la calibration')),
       h('section', { class: 'card' },
         h('h2', null, 'Sécurité'),

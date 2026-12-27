@@ -93,6 +93,7 @@ export const DEFAULT_SETTINGS = {
   fontFamily: 'Arial, Helvetica, sans-serif',
   fontSize: 10,
   afterPrint: 'ask', // 'ask' : demander après l'impression s'il faut enregistrer ; 'save' : toujours enregistrer
+  showRecent: true, // historique : afficher « Récents » au-dessus des patients
   bold: true, // texte gras : plus lisible sur les copies rose et jaune
   minFontSize: 7.5,
   autoLockMin: 10,

@@ -111,6 +111,7 @@ const EN = {
   '— Sans dossier —': '— No folder —',
 
   // Historique
+  'Afficher les ordonnances récentes': 'Show recent prescriptions',
   'Enregistrer les modifications ?': 'Save the changes?',
   'Enregistrer l’ordonnance ?': 'Save this prescription?',
   'Ordonnance de': 'Prescription for',
