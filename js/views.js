@@ -88,7 +88,7 @@ export async function loginView(onUnlocked) {
     const brand = h(
       'aside',
       { class: 'login-brand' },
-      h('div', { class: 'login-brand-top' }, logo('md'), h('span', { class: 'brand-name' }, document.createTextNode('Ordonnance'))),
+      h('div', { class: 'login-brand-top' }, logo('md'), h('span', { class: 'brand-name' }, 'Espace médecin')),
       h('h2', null, 'Vos ordonnances, prêtes en quelques clics.'),
       h(
         'ul',
@@ -889,6 +889,7 @@ export function calibrationView(nav) {
     );
   }
 
+  root.confirmLeave = async () => !dirty || !!(await confirmBox('Modifications non enregistrées', 'Quitter sans enregistrer la calibration ?', 'Quitter', true));
   const save = async () => { await store.saveLayout(layout); dirty = false; toast('Calibration enregistrée.'); };
   root.addEventListener('keydown', (e) => {
     const f = field();
@@ -904,7 +905,7 @@ export function calibrationView(nav) {
 
   root.append(
     h('div', { class: 'ed-head' },
-      h('button', { type: 'button', class: 'btn', onclick: async () => { if (dirty && !(await confirmBox('Modifications non enregistrées', 'Quitter sans enregistrer la calibration ?', 'Quitter', true))) return; nav.go('settings'); } }, '← Réglages'),
+      h('button', { type: 'button', class: 'btn', onclick: async () => { if (await root.confirmLeave()) nav.go('settings'); } }, '← Réglages'),
       h('h2', { class: 'ed-title' }, 'Calibration'),
       h('div', { class: 'spacer' }),
       h('button', { type: 'button', class: 'btn', onclick: () => printPages(layout, store.settings(), [{ values: {}, meds: [] }], { test: true }), title: 'Sur papier ordinaire, avec des repères : superposez la feuille à un vrai formulaire devant une fenêtre.' }, '🖨 Imprimer un test (papier ordinaire)'),

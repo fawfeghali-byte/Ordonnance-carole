@@ -58,6 +58,9 @@ Interface in French and English.
   banner while writing an ordonnance for that patient. Never printed; in backups only with patient data.
 - Look (chosen by the user from options): palette « Cèdre » (deep green `#1f6246`, tokens in `:root` of
   `css/app.css`), flat colours — no gradients, glows or coloured strips on cards.
+- No app name in the header: the logo alone, and it is the Home button (asks before leaving unsaved
+  work, `confirmLeave`). Login page and browser tab say « Espace médecin »; the user found « Ordonnance »
+  tacky as a name.
 - Logo: two-tone capsule on a green tile (SVG in `js/icons.js`, `assets/logo.svg`; `assets/logo-180.png`
   is the iPad/iPhone home-screen icon). It replaced the cedar, which the user disliked.
 

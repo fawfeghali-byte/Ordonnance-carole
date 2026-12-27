@@ -400,6 +400,12 @@ export function createEditor(opts) {
 
   // ----- Mise en page -----
   const title = h('h2', { class: 'ed-title', dir: 'auto' }, opts.title || preset?.data.name || 'Ordonnance vierge');
+  // Quitter par le logo : demander s'il y a une saisie en cours, y compris pour une nouvelle ordonnance.
+  const confirmLeave = async () => {
+    if (!dirty && !(mode === 'ordonnance' && !opts.historyId && (doc.values.patientName || '').trim())) return true;
+    const text = mode === 'preset' ? 'Quitter sans enregistrer ce modèle ?' : opts.historyId ? 'Quitter sans enregistrer les modifications de cette ordonnance ?' : 'Quitter cette ordonnance ? Ce que vous avez saisi sera perdu.';
+    return !!(await confirmBox(mode === 'ordonnance' && !opts.historyId ? 'Ordonnance en cours' : 'Modifications non enregistrées', text, 'Quitter', true));
+  };
   const back = async () => {
     if (mode === 'preset' && dirty && !(await confirmBox('Modifications non enregistrées', 'Quitter sans enregistrer ce modèle ?', 'Quitter', true))) return;
     if (opts.historyId && dirty && !(await confirmBox('Modifications non enregistrées', 'Quitter sans enregistrer les modifications de cette ordonnance ?', 'Quitter', true))) return;
@@ -460,5 +466,6 @@ export function createEditor(opts) {
   refresh();
   paintAlert();
   queueMicrotask(() => el.querySelector(mode === 'preset' ? '.card input' : '.patient input')?.focus());
+  el.confirmLeave = confirmLeave;
   return el;
 }

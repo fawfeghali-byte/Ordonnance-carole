@@ -62,6 +62,8 @@ function render() {
   closeMenu();
   langEl.replaceChildren(langSwitch(relabel));
   lockBtn.replaceChildren(iconLabel('🔒 Verrouiller'));
+  homeBtn.title = t('Accueil');
+  homeBtn.setAttribute('aria-label', t('Accueil'));
   tabsEl.replaceChildren(
     ...TABS.map(([id, label, ic]) =>
       h('button', { type: 'button', class: 'tab' + (id === tab || (id === 'settings' && tab === 'calibration') ? ' on' : ''), onclick: () => { if (id === 'history' && tab === 'history') resetHistory(); nav.go(id); } }, icon(ic), h('span', null, label))
@@ -78,9 +80,19 @@ function render() {
 
 const lockBtn = h('button', { type: 'button', class: 'btn small', onclick: () => lock() }, '🔒 Verrouiller');
 
+// Le logo ramène à l'accueil ; on demande avant de quitter un travail non enregistré.
+const homeBtn = h('button', { type: 'button', class: 'brand', onclick: goHome }, logo('sm'));
+async function goHome() {
+  for (const view of new Set([current, editor])) if (view?.confirmLeave && !(await view.confirmLeave())) return;
+  editor = null;
+  nav.pendingPatient = null;
+  resetHistory();
+  nav.go('presets');
+}
+
 function shell() {
   app.replaceChildren(
-    h('header', { class: 'top' }, h('div', { class: 'brand' }, logo('sm'), h('span', { class: 'brand-name' }, document.createTextNode('Ordonnance'))), tabsEl, h('div', { class: 'spacer' }), statusEl, langEl, lockBtn),
+    h('header', { class: 'top' }, homeBtn, tabsEl, h('div', { class: 'spacer' }), statusEl, langEl, lockBtn),
     main
   );
   tab = 'presets';

@@ -42,6 +42,10 @@ const EN = {
   Renommer: 'Rename',
   Nom: 'Name',
   Quitter: 'Leave',
+  Accueil: 'Home',
+  'Espace médecin': 'Doctor’s area',
+  'Ordonnance en cours': 'Prescription in progress',
+  'Quitter cette ordonnance ? Ce que vous avez saisi sera perdu.': 'Leave this prescription? What you entered will be lost.',
   Imprimer: 'Print',
   'Modifications non enregistrées': 'Unsaved changes',
 
