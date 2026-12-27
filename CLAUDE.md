@@ -41,6 +41,9 @@ Interface in French and English.
 - A large leftward offset cuts off the left-column fields: fix horizontal shifts by moving the
   printer's paper guide, not with a negative global offset.
 - The test print's frame and crosses follow the calibration offset.
+- The calibration screen shows positions relative to the measured reference (`PRINT_POSITIONS`,
+  `REF_OFFSET` dy −6): at the reference every box sits exactly on the drawn form and the global
+  offset reads "0 ; 0". Stored/printed values stay the real ones (e.g. offset −6, L'assurance X 13).
 - History is a file explorer: one folder per patient, prints are files; Edit updates the same
   entry, Renew creates a new one; after printing the app returns home (or to the patient folder
   when started from History).

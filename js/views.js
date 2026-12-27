@@ -7,7 +7,7 @@ import { renderPage, scaled, printPages, splitPages, medText } from './form.js';
 import { patients, searchPatients, patientValues, entryDate, docOf } from './patients.js';
 import { info as drugInfo, search as drugSearch, bgBadge } from './drugs.js';
 import { emptyDoc, emptyMed, docFromPreset, folderSelect } from './editor.js';
-import { DEFAULT_LAYOUT, FONT_CHOICES } from './defaults.js';
+import { DEFAULT_LAYOUT, FORM_LAYOUT, PRINT_POSITIONS, REF_OFFSET, FONT_CHOICES } from './defaults.js';
 
 const busy = async (btn, fn) => {
   const label = [...btn.childNodes];
@@ -706,13 +706,31 @@ export function calibrationView(nav) {
   const field = () => layout.fields.find((f) => f.id === selected);
   const changed = () => ((dirty = true), paintPreview());
 
+  // Affichage de la calibration : les positions de référence (mesurées sur une vraie ordonnance)
+  // tombent exactement sur le formulaire dessiné ; seul l'écart à cette référence se voit.
+  const formPos = new Map(FORM_LAYOUT.fields.map((f) => [f.id, f]));
+  const shown = (f) => {
+    const home = formPos.get(f.id);
+    const ref = PRINT_POSITIONS[f.id];
+    const odx = (layout.offset.dx || 0) - REF_OFFSET.dx;
+    const ody = (layout.offset.dy || 0) - REF_OFFSET.dy;
+    if (home && ref) return { x: round(home.x + f.x - ref[0] + odx), y: round(home.y + f.y - ref[1] + ody) };
+    return { x: round(f.x + odx), y: round(f.y + ody) };
+  };
+  const displayLayout = () => ({
+    ...layout,
+    offset: { dx: 0, dy: 0 },
+    fields: layout.fields.map((f) => ({ ...f, ...shown(f) })),
+  });
+
   function paintPreview() {
     const s = store.settings();
-    const { el } = renderPage(layout, s, { values: {}, meds: [] }, {
+    const { el } = renderPage(displayLayout(), s, { values: {}, meds: [] }, {
       scan: store.scan(),
       scanOpacity: s.scanOpacity,
       sample: true,
-      onField: (box, f) => {
+      onField: (box, shownField) => {
+        const f = layout.fields.find((x) => x.id === shownField.id);
         box.classList.add('editable');
         if (f.id === selected) box.classList.add('selected');
         const handle = h('b', { class: 'resize' });
@@ -729,7 +747,7 @@ export function calibrationView(nav) {
             const dy = (ev.clientY - start.y) / k;
             if (Math.abs(dx) + Math.abs(dy) > 0.3) moved = true;
             if (resizing) { f.w = Math.max(2, round(Math.round((start.fw + dx) * 2) / 2)); box.style.width = f.w + 'mm'; }
-            else { f.x = round(Math.round((start.fx + dx) * 2) / 2); f.y = round(Math.round((start.fy + dy) * 2) / 2); box.style.left = f.x + (layout.offset.dx || 0) + 'mm'; box.style.top = f.y + (layout.offset.dy || 0) + 'mm'; }
+            else { f.x = round(Math.round((start.fx + dx) * 2) / 2); f.y = round(Math.round((start.fy + dy) * 2) / 2); const p = shown(f); box.style.left = p.x + 'mm'; box.style.top = p.y + 'mm'; }
           };
           const up = () => {
             box.removeEventListener('pointermove', move);
@@ -777,7 +795,7 @@ export function calibrationView(nav) {
         h('p', { class: 'hint' }, 'Si tout le texte est décalé à l’impression, déplacez l’ensemble.'),
         h('div', { class: 'nudge' },
           h('button', { type: 'button', class: 'btn', onclick: () => nudge(0, -1), title: 'Vers le haut' }, '↑'),
-          h('div', null, h('button', { type: 'button', class: 'btn', onclick: () => nudge(-1, 0), title: 'Vers la gauche' }, '←'), h('span', { class: 'nudge-val' }, `${layout.offset.dx || 0} ; ${layout.offset.dy || 0} mm`), h('button', { type: 'button', class: 'btn', onclick: () => nudge(1, 0), title: 'Vers la droite' }, '→')),
+          h('div', null, h('button', { type: 'button', class: 'btn', onclick: () => nudge(-1, 0), title: 'Vers la gauche' }, '←'), h('span', { class: 'nudge-val' }, `${round((layout.offset.dx || 0) - REF_OFFSET.dx)} ; ${round((layout.offset.dy || 0) - REF_OFFSET.dy)} mm`), h('button', { type: 'button', class: 'btn', onclick: () => nudge(1, 0), title: 'Vers la droite' }, '→')),
           h('button', { type: 'button', class: 'btn', onclick: () => nudge(0, 1), title: 'Vers le bas' }, '↓')
         ),
         h('label', { class: 'field inline' }, h('span', null, 'Pas'), h('select', { class: 'input num', onchange: (e) => (step = +e.target.value) }, [0.1, 0.5, 1, 5].map((v) => h('option', { value: v, selected: v === step }, v + ' mm')))),

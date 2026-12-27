@@ -43,7 +43,7 @@ export const FORM_LAYOUT = {
 
 // Positions d'impression par défaut, mesurées sur une vraie ordonnance avec l'Epson LQ-350
 // (le 24/12/2026). C'est le point de départ de tout nouveau compte et du bouton « Réinitialiser ».
-const PRINT_POSITIONS = {
+export const PRINT_POSITIONS = {
   patientName: [78.5, 31.5],
   'birthDate-0': [84, 37.5],
   'birthDate-1': [95, 37.5],
@@ -78,9 +78,12 @@ const PRINT_POSITIONS = {
   amountLetters: [58.5, 150],
 };
 
+// Décalage global de référence : affiché « 0 ; 0 » dans la calibration.
+export const REF_OFFSET = { dx: 0, dy: -6 };
+
 export const DEFAULT_LAYOUT = {
   page: { w: 151, h: 182 }, // mesuré à la règle : 15,1 × 18,2 cm
-  offset: { dx: 0, dy: -6 }, // décalage global (calibration de l'imprimante)
+  offset: { ...REF_OFFSET }, // décalage global (calibration de l'imprimante)
   fields: fields.map((fd) => (PRINT_POSITIONS[fd.id] ? { ...fd, x: PRINT_POSITIONS[fd.id][0], y: PRINT_POSITIONS[fd.id][1] } : { ...fd })),
 };
 
