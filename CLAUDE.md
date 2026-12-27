@@ -1,0 +1,56 @@
+# Ordonnance — project notes for Claude
+
+Read this first in any new session. User-facing details live in `README.md`.
+
+## What this is
+Private web app for one endocrinologist in Lebanon to fill in and print the official unified
+prescription form (Ordonnance Médicale, 151 × 182 mm, 3-part carbon set). It prints **only the
+doctor's text** onto the pre-printed, serial-numbered form. Plain HTML/CSS/JS, no build step.
+Interface in French and English.
+
+## Where things run
+- **GitHub:** `fawfeghali-byte/Ordonnance-carole`. Work happens on
+  `claude/lebanon-prescription-app-5sfiya`; **also push the same commits to `main`**
+  (`git push origin HEAD:main`) — the user asked for main to be kept in sync.
+- **Hosting:** Cloudflare (Workers & Pages project "dr-carolesaade", `*.workers.dev`).
+- **Sync:** Supabase project configured in `config.js` (URL + publishable key, not secret).
+  Data is end-to-end encrypted in the browser; the server only stores ciphertext.
+  Sign-ups are restricted to one account (`supabase/schema.sql` trigger + Supabase setting).
+  Free plan: the project pauses after about a week without use; it must be restored from the
+  Supabase dashboard (a keep-alive job was offered, not set up).
+- **Pending:** the account in use is a test account; the user plans to switch to the doctor's
+  real account later (delete the test user in Supabase, reset test devices, create hers), then
+  hide the "Créer mon accès" link (`allowNewAccount: false` in `config.js`).
+
+## Printer (calibrated 24/12/2026, see README "Printer setup")
+- Epson LQ-350 (24-pin dot-matrix) by USB on the doctor's **Mac mini**; macOS driver
+  **"Epson 24-Pin Series"** (Epson offers no LQ-350 driver for macOS Tahoe; Gutenprint not needed).
+  Phones/iPads cannot print to it (no AirPrint).
+- Mac custom paper size **"ordonnance"**: 151 × 182 mm, margins 0. Print from **Chrome**,
+  margins None, scale 100%, headers/footers off. Safari shrinks the page — avoid.
+- Printer: left paper guide at **+1**, thickness lever **2** for real forms (−1/0 for plain paper),
+  paper lever on single sheets, one set at a time, top edge first, against the left guide.
+- App: Réglages › Imprimante = Matricielle, Texte en gras on. Calibration décalage **0 ; -6 mm**.
+- The measured per-box print positions are the defaults in `js/defaults.js` (`PRINT_POSITIONS`,
+  offset dy −6) for every new account and for Calibration › Réinitialiser.
+  "Date – année" is at y 52 while jour/mois are at 54, as the user gave it (asked if it's a typo).
+
+## Design decisions to keep
+- Previews (editor, history, thumbnails) use `FORM_LAYOUT` positions on the drawn form
+  (`store.previewLayout()`); calibration offsets apply **only** to printing and the calibration
+  screen.
+- A large leftward offset cuts off the left-column fields: fix horizontal shifts by moving the
+  printer's paper guide, not with a negative global offset.
+- The test print's frame and crosses follow the calibration offset.
+- History is a file explorer: one folder per patient, prints are files; Edit updates the same
+  entry, Renew creates a new one; after printing the app returns home (or to the patient folder
+  when started from History).
+- "Mes médicaments" entries are unique (no duplicates); the drug list (`data/drugs-moph.json`,
+  MOPH National Drugs Database) refreshes itself on each device — regenerate with
+  `node scripts/update-drugs.mjs`.
+- Logo: Lebanese cedar on a prescription sheet (SVG in `js/icons.js`, `assets/logo.svg`).
+
+## Testing
+No test suite in the repo. Changes were checked with ad-hoc Playwright scripts against
+`python3 -m http.server`, routing `config.js` to an empty config and aborting `*.supabase.co`
+so tests never touch the real sync project.
