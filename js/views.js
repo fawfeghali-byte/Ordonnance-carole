@@ -96,9 +96,7 @@ export async function loginView(onUnlocked) {
         perk('layers', 'Modèles réutilisables', 'Choisissez un modèle, ajoutez le patient, imprimez.'),
         perk('target', 'Impression au millimètre', 'Le texte tombe dans les cases du formulaire officiel.'),
         perk('shield', 'Données chiffrées', 'Protégées par votre mot de passe, sur tous vos appareils.')
-      ),
-      h('div', { class: 'login-orb a' }),
-      h('div', { class: 'login-orb b' })
+      )
     );
     root.replaceChildren(h('div', { class: 'login-shell' }, brand, form));
     (account ? pw : email).focus();

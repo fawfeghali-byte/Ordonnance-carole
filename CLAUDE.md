@@ -56,7 +56,10 @@ Interface in French and English.
 - Patient notes: dated records of type `note` matched to a patient by normalised name + date of
   birth (`js/patients.js`), shown in the patient folder; notes marked important also show as a
   banner while writing an ordonnance for that patient. Never printed; in backups only with patient data.
-- Logo: Lebanese cedar on a prescription sheet (SVG in `js/icons.js`, `assets/logo.svg`).
+- Look (chosen by the user from options): palette « Cèdre » (deep green `#1f6246`, tokens in `:root` of
+  `css/app.css`), flat colours — no gradients, glows or coloured strips on cards.
+- Logo: two-tone capsule on a green tile (SVG in `js/icons.js`, `assets/logo.svg`; `assets/logo-180.png`
+  is the iPad/iPhone home-screen icon). It replaced the cedar, which the user disliked.
 
 ## Caching
 `_headers` sets `Cache-Control: no-cache` on every file so browsers (iPad Safari especially) revalidate
