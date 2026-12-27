@@ -1,4 +1,4 @@
-# Ordonnance
+# Cursive
 
 Private web app for one doctor in Lebanon to fill in and print the official
 unified medical prescription (Ordonnance Médicale / الوصفة الطبية الموحدة) from

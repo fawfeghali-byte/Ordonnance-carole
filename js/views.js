@@ -127,7 +127,7 @@ export async function loginView(onUnlocked) {
     const brand = h(
       'aside',
       { class: 'login-brand' },
-      h('div', { class: 'login-brand-top' }, logo('md'), h('span', { class: 'brand-name' }, 'Espace médecin')),
+      h('div', { class: 'login-brand-top' }, logo('md'), h('span', { class: 'brand-name' }, 'Cursive')),
       h('h2', null, 'Vos ordonnances, prêtes en quelques clics.'),
       h(
         'ul',
