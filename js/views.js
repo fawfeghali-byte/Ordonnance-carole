@@ -33,7 +33,7 @@ export const langSwitch = (onChange) =>
 export async function loginView(onUnlocked) {
   const account = await store.localAccount();
   const cfg = store.syncConfig();
-  const closed = cfg.enabled && window.ORDONNANCE_CONFIG?.allowNewAccount === false; // un seul médecin : plus de création
+  const closed = cfg.enabled && window.ORDONNANCE_CONFIG?.allowNewAccount === false; // création de compte masquée
   let mode = account || cfg.enabled ? 'login' : 'create';
   const root = h('div', { class: 'login' });
 
@@ -107,7 +107,7 @@ export async function loginView(onUnlocked) {
       },
       langSwitch(paint),
       h('h1', null, mode === 'create' ? 'Créer votre accès' : 'Bon retour'),
-      h('p', { class: 'hint center' }, mode === 'create' ? 'Première utilisation : choisissez votre e-mail et un mot de passe.' : 'Accès réservé au médecin.'),
+      h('p', { class: 'hint center' }, mode === 'create' ? 'Première utilisation : choisissez votre e-mail et un mot de passe.' : 'Accès réservé aux médecins.'),
       h('label', { class: 'field' }, h('span', null, 'E-mail'), email),
       h('label', { class: 'field' }, h('span', null, 'Mot de passe'), pw),
       mode === 'create' ? h('label', { class: 'field' }, h('span', null, 'Confirmer le mot de passe'), pw2) : null,

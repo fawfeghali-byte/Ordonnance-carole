@@ -1,9 +1,9 @@
-# Ordonnance — project notes for Claude
+# Cursive — project notes for Claude
 
 Read this first in any new session. User-facing details live in `README.md`.
 
 ## What this is
-Private web app for one endocrinologist in Lebanon to fill in and print the official unified
+Private web app for doctors in Lebanon (first customer: an endocrinologist) to fill in and print the official unified
 prescription form (Ordonnance Médicale, 151 × 182 mm, 3-part carbon set). It prints **only the
 doctor's text** onto the pre-printed, serial-numbered form. Plain HTML/CSS/JS, no build step.
 Interface in French and English.
@@ -20,12 +20,13 @@ Interface in French and English.
   when that key is unavailable. The user does not want a "reset this device" button; signing in with
   another account replaces the local one, with a warning if changes are unsynced.
   Needs in Supabase: updated `schema.sql`, custom SMTP, `email-code.html` template (README).
-  Sign-ups are restricted to one account (`supabase/schema.sql` trigger + Supabase setting).
+  One shared site and Supabase project for all doctors (user's decision; the domain will change later).
+  Sign-ups only for addresses in the table `invitations` (trigger `invited_only`); each account sees only its
+  own rows. A device must never re-create a deleted account by itself (`ensureSession`).
   Free plan: the project pauses after about a week without use; it must be restored from the
   Supabase dashboard (a keep-alive job was offered, not set up).
-- **Pending:** the account in use is a test account; the user plans to switch to the doctor's
-  real account later (delete the test user in Supabase, reset test devices, create hers), then
-  hide the "Créer mon accès" link (`allowNewAccount: false` in `config.js`).
+- **Pending:** the user deletes the old test account, creates a personal account used as a demo (invented
+  patients only), then invites the first doctor. Keep "Créer mon accès" visible for invited doctors.
 
 ## Printer (calibrated 24/12/2026, see README "Printer setup")
 - Epson LQ-350 (24-pin dot-matrix) by USB on the doctor's **Mac mini**; macOS driver

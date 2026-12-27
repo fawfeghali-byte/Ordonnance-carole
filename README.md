@@ -1,6 +1,6 @@
 # Cursive
 
-Private web app for one doctor in Lebanon to fill in and print the official
+Private web app for doctors in Lebanon to fill in and print the official
 unified medical prescription (Ordonnance Médicale / الوصفة الطبية الموحدة) from
 reusable presets.
 
@@ -103,27 +103,26 @@ python3 -m http.server 8000      # then open http://localhost:8000
 Without sync configured, the app runs in local mode: data stays encrypted on that
 one device.
 
-## Sync across devices, for one doctor only
+## Sync across devices, by invitation only
 
 Sync uses a free [Supabase](https://supabase.com) project that stores the encrypted records.
 
 1. Create a Supabase project (EU region recommended).
 2. *SQL Editor* → paste all of `supabase/schema.sql` → *Run*. This creates the
-   sync table and a lock that refuses any sign-up once one account exists.
-3. *Authentication › Sign In / Providers › Email*: turn **Confirm email** off
-   (simplest), or leave it on and click the link received at step 5.
+   tables and a lock that refuses any sign-up from an address that is not invited.
+3. *Authentication › Sign In / Providers*: **Allow new users to sign up** on,
+   **Confirm email** off.
 4. *Project Settings › API*: copy the **Project URL** and the **anon / publishable
    key** into `config.js`, commit, and let the host redeploy. (Sync is configured
    only there; the app has no sync settings screen.)
-5. Open the app, choose *Créer mon accès* and create the doctor's account.
-6. Close the door:
-   - Supabase *Authentication › Sign In / Providers*: turn **Allow new users to
-     sign up** off;
-   - in `config.js`, set `allowNewAccount: false` so the "create access" link
-     disappears from the login page.
+5. Invite each doctor: *Table Editor › invitations › Insert row*, type the e-mail, save.
+   The doctor then opens the app and chooses *Créer mon accès* with that address.
+6. To remove a doctor, delete the user in *Authentication › Users* (this erases their
+   online data) and their row in *invitations*.
 7. On the other devices, open the app and sign in with the same e-mail and password.
 
-After step 6 nobody else can create an account.
+Each account reads only its own rows (row-level security) and has its own encryption key.
+The owner of the Supabase project can technically reach every doctor's key and data.
 
 ### Forgotten password e-mails
 

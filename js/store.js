@@ -429,8 +429,8 @@ async function remoteSignup(e, pw) {
   if (r.ok) return null; // e-mail de confirmation envoyé
   const msg = JSON.stringify(r.json || '').toLowerCase();
   if (msg.includes('already')) throw new AppError('Un compte existe déjà avec cet e-mail : mot de passe incorrect.');
-  if (msg.includes('database error') || msg.includes('single doctor'))
-    throw new AppError('La création de compte est fermée : cette application est réservée à un seul médecin.');
+  if (msg.includes('database error') || msg.includes('invited'))
+    throw new AppError('Cette adresse n’est pas encore autorisée. Demandez une invitation avant de créer votre accès.');
   if (msg.includes('signup') && msg.includes('disabled'))
     throw new AppError('La création de compte est désactivée sur le serveur de synchronisation.');
   throw new AppError('Création du compte de synchronisation impossible (' + r.status + ').');
@@ -444,8 +444,8 @@ async function ensureSession() {
     if (r.ok && r.json?.access_token) return (await saveSession(r.json)).access_token;
   }
   s = await remoteLogin(email, authPassword);
-  if (!s) s = await remoteSignup(email, authPassword);
-  if (!s) throw new AppError('Confirmez votre adresse e-mail (lien reçu par e-mail) pour activer la synchronisation.');
+  // Ne jamais recréer un compte d'ici : il a pu être supprimé volontairement sur le serveur.
+  if (!s) throw new AppError('Connexion refusée : le mot de passe a été changé sur un autre appareil, ou le compte a été supprimé. Verrouillez puis reconnectez-vous.');
   return s.access_token;
 }
 

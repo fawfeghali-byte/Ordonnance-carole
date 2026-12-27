@@ -52,16 +52,28 @@ create policy "add own key" on public.recovery for insert to authenticated with 
 revoke all on public.recovery from anon, authenticated;
 grant select, insert on public.recovery to authenticated;
 
--- Un seul médecin : dès qu'un compte existe, toute nouvelle inscription est refusée par la base.
-create or replace function public.only_one_doctor() returns trigger
+-- Liste d'invitation : seules ces adresses peuvent créer un compte.
+-- Pour inviter un médecin : Table Editor > invitations > Insert row > son e-mail.
+-- Retirer une adresse n'efface pas un compte déjà créé (pour cela : Authentication > Users).
+create table if not exists public.invitations (
+  email    text primary key,
+  added_at timestamptz not null default now()
+);
+
+alter table public.invitations enable row level security;
+revoke all on public.invitations from anon, authenticated; -- invisible depuis le site
+
+create or replace function public.invited_only() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  if exists (select 1 from auth.users) then
-    raise exception 'Signups are closed: this app is for a single doctor.';
+  if not exists (select 1 from public.invitations i where lower(trim(i.email)) = lower(trim(new.email))) then
+    raise exception 'This e-mail address has not been invited.';
   end if;
   return new;
 end $$;
 
-drop trigger if exists only_one_doctor on auth.users;
-create trigger only_one_doctor before insert on auth.users
-  for each row execute function public.only_one_doctor();
+drop trigger if exists only_one_doctor on auth.users; -- ancienne règle « un seul médecin »
+drop function if exists public.only_one_doctor();
+drop trigger if exists invited_only on auth.users;
+create trigger invited_only before insert on auth.users
+  for each row execute function public.invited_only();
