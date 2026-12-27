@@ -51,6 +51,27 @@ export function patients() {
 export const findPatient = (key) => patients().find((p) => p.key === key) || null;
 
 // Recherche par morceaux de nom, dans n'importe quel ordre (« haddad rita » trouve « Rita Haddad »).
+// ---------- Notes par patient (jamais imprimées) ----------
+// Une note retient le nom et la date de naissance du patient (normalisés), pas une clé de dossier,
+// pour rester attachée même si le regroupement des dossiers change.
+export const noteKeyOf = (p) => ({ name: nameKey(p.name), dob: dobKey(p.birthDate) });
+export function notesFor(p) {
+  if (!p?.name) return [];
+  const { name, dob } = noteKeyOf(p);
+  return store
+    .all('note')
+    .filter((n) => n.data.name === name && (!n.data.dob || !dob || n.data.dob === dob))
+    .sort((a, b) => b.data.at - a.data.at);
+}
+export const importantNotes = (p) => notesFor(p).filter((n) => n.data.pinned);
+// Le patient correspondant à ce qui est saisi dans une ordonnance (nom exact, date si connue).
+export function patientFor(name, birthDate) {
+  const k = nameKey(name);
+  if (!k) return null;
+  const d = dobKey(birthDate);
+  return patients().find((p) => nameKey(p.name) === k && (!d || !dobKey(p.birthDate) || dobKey(p.birthDate) === d)) || null;
+}
+
 export function searchPatients(q, limit = Infinity) {
   const tokens = nameKey(q).split(' ').filter(Boolean);
   const list = patients().filter((p) => p.name);
@@ -59,12 +80,16 @@ export function searchPatients(q, limit = Infinity) {
     .map((p) => {
       const words = nameKey(p.name).split(' ');
       let score = 0;
+      let inName = true;
       for (const t of tokens) {
         if (words.some((w) => w.startsWith(t))) continue;
         if (nameKey(p.name).includes(t)) score += 1;
-        else return null;
+        else inName = false;
       }
-      return { p, score };
+      if (inName) return { p, score };
+      // Sinon : le texte cherché se trouve dans ses notes.
+      const text = norm(notesFor(p).map((n) => n.data.text).join(' '));
+      return tokens.every((t) => text.includes(t)) ? { p, score: 10 } : null;
     })
     .filter(Boolean)
     .sort((a, b) => a.score - b.score || b.p.last - a.p.last)

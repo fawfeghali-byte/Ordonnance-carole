@@ -4,7 +4,7 @@ import * as store from './store.js';
 import { t, getLang, setLang } from './i18n.js';
 import { logo, icon as svgIcon } from './icons.js';
 import { renderPage, scaled, printPages, splitPages, medText } from './form.js';
-import { patients, searchPatients, patientValues, entryDate, docOf } from './patients.js';
+import { patients, searchPatients, patientValues, entryDate, docOf, notesFor, noteKeyOf } from './patients.js';
 import { info as drugInfo, search as drugSearch, bgBadge } from './drugs.js';
 import { emptyDoc, emptyMed, docFromPreset, folderSelect } from './editor.js';
 import { DEFAULT_LAYOUT, FORM_LAYOUT, PRINT_POSITIONS, REF_OFFSET, FONT_CHOICES } from './defaults.js';
@@ -451,6 +451,49 @@ export function historyView(nav) {
     return [bar([['Historique', null]], { search }), body];
   }
 
+  // --- Notes du patient : datées, la plus récente en haut ; « importante » = épinglée en haut. ---
+  function notesPanel(p) {
+    const notes = notesFor(p);
+    const pinned = notes.filter((n) => n.data.pinned);
+    const text = h('textarea', { class: 'input note-input', rows: 2, dir: 'auto', placeholder: 'Ajouter une note (ex. HbA1c 7,2 %, allergie, rappel…)' });
+    const important = h('input', { type: 'checkbox' });
+    const add = async () => {
+      const v = text.value.trim();
+      if (!v) return toast('Écrivez la note d’abord.', 'error');
+      await store.put('note', { ...noteKeyOf(p), text: v, pinned: important.checked, at: Date.now() });
+      toast('Note ajoutée.');
+      paint();
+    };
+    text.addEventListener('keydown', (e) => (e.metaKey || e.ctrlKey) && e.key === 'Enter' && add());
+    const editNote = async (n) => {
+      const area = h('textarea', { class: 'input note-input', rows: 4, dir: 'auto', value: n.data.text });
+      const ok = await dialog({ title: 'Modifier la note', body: area, buttons: [{ label: 'Annuler', value: null }, { label: 'Enregistrer', class: 'primary', value: () => (area.value.trim() ? true : undefined) }] });
+      if (ok) (await store.put('note', { ...n.data, text: area.value.trim(), editedAt: Date.now() }, n.id), paint());
+    };
+    const row = (n) =>
+      h(
+        'div',
+        { class: 'note-row' + (n.data.pinned ? ' pinned' : '') },
+        h('div', { class: 'note-date' }, fmtDateTime(n.data.at)),
+        h('div', { class: 'note-text', dir: 'auto' }, n.data.text),
+        h(
+          'div',
+          { class: 'note-tools' },
+          h('button', { type: 'button', class: 'icon' + (n.data.pinned ? ' on' : ''), title: n.data.pinned ? 'Retirer des notes importantes' : 'Marquer comme importante', onclick: async () => (await store.put('note', { ...n.data, pinned: !n.data.pinned }, n.id), paint()) }, '⚠'),
+          h('button', { type: 'button', class: 'icon', title: 'Modifier', onclick: () => editNote(n) }, '✎'),
+          h('button', { type: 'button', class: 'icon', title: 'Supprimer', onclick: async () => { if (await confirmBox('Supprimer la note', 'Supprimer définitivement cette note ?', 'Supprimer', true)) (await store.remove(n.id), paint()); } }, '✕')
+        )
+      );
+    return h(
+      'section',
+      { class: 'card notes' },
+      h('div', { class: 'notes-head' }, h('h3', null, 'Notes'), h('span', { class: 'hint' }, 'Jamais imprimées')),
+      pinned.length ? h('div', { class: 'patient-alert' }, h('div', { class: 'patient-alert-title' }, '⚠ Note importante'), pinned.map((n) => h('div', { class: 'patient-alert-text', dir: 'auto' }, n.data.text))) : null,
+      h('div', { class: 'note-new' }, text, h('div', { class: 'note-new-bar' }, h('label', { class: 'check' }, important, ' Importante (affichée pendant la saisie d’une ordonnance)'), h('button', { type: 'button', class: 'btn primary', onclick: add }, '＋ Ajouter la note'))),
+      notes.length ? h('div', { class: 'note-list' }, notes.map(row)) : h('p', { class: 'hint' }, 'Aucune note pour ce patient.')
+    );
+  }
+
   // --- 2. Dossier d'un patient ---
   function folderPage(p) {
     let files = [...p.entries];
@@ -461,6 +504,7 @@ export function historyView(nav) {
         actions: p.name ? h('button', { type: 'button', class: 'btn primary', onclick: () => newFor(p) }, '＋ Nouvelle ordonnance') : null,
       }),
       h('div', { class: 'folder-info' }, icon('folder', 'c-folder'), h('span', null, [p.birthDate && t('Né(e) le') + ' ' + p.birthDate, p.insurance, countLabel(p.entries.length)].filter(Boolean).join(' · '))),
+      p.name ? notesPanel(p) : null,
       hv.view === 'list'
         ? h('div', { class: 'dlist' }, listHead([['Nom', 'dname'], ['Modèle', 'dcol hide-sm'], ['Médicaments', 'dcol wide'], ['Imprimée le', 'dcol hide-sm']]), files.map((r) => file(r, false)))
         : h('div', { class: 'tiles files' }, files.map((r) => file(r, false))),

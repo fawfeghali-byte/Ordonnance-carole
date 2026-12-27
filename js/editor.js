@@ -1,6 +1,6 @@
 // Écran de saisie d'une ordonnance (ou d'un modèle) avec aperçu en direct.
 import { h, today, dateMask, toast, confirmBox, promptBox, dialog, suggest } from './util.js';
-import { searchPatients, entryDate } from './patients.js';
+import { searchPatients, entryDate, patientFor, importantNotes } from './patients.js';
 import { t } from './i18n.js';
 import * as store from './store.js';
 import { renderPage, scaled, splitPages, printPages, medText } from './form.js';
@@ -87,7 +87,23 @@ export function createEditor(opts) {
       warnings.append(h('div', { class: 'note warn' }, 'Texte trop long pour la case (il débordera) : ' + [...overflowLabels].join(', ') + '. Raccourcissez le texte.'));
   }
 
-  const touch = () => ((dirty = true), refresh());
+  // Notes importantes du patient (allergies…), affichées pendant la saisie. Jamais imprimées.
+  const alertBox = h('div', { class: 'patient-alert', hidden: true, role: 'status' });
+  let alertSig = '';
+  function paintAlert() {
+    if (mode !== 'ordonnance') return;
+    const p = patientFor(doc.values.patientName, doc.values.birthDate);
+    const notes = p ? importantNotes(p) : [];
+    const sig = notes.map((n) => n.id + n.data.text).join('|');
+    if (sig === alertSig) return;
+    alertSig = sig;
+    alertBox.hidden = !notes.length;
+    alertBox.replaceChildren(
+      h('div', { class: 'patient-alert-title' }, '⚠ Note importante'),
+      ...notes.map((n) => h('div', { class: 'patient-alert-text', dir: 'auto' }, n.data.text))
+    );
+  }
+  const touch = () => ((dirty = true), refresh(), paintAlert());
 
   // ----- Champs -----
   const inputs = {};
@@ -144,7 +160,7 @@ export function createEditor(opts) {
     const quick = QUICK_FIELDS.map((id) => fields.find((f) => f.id === id)).filter(Boolean);
     const rest = fields.filter((f) => !QUICK_FIELDS.includes(f.id));
     return [
-      h('section', { class: 'card patient' }, h('h3', null, 'Patient'), h('div', { class: 'grid' }, quick.map(valueInput))),
+      h('section', { class: 'card patient' }, h('h3', null, 'Patient'), h('div', { class: 'grid' }, quick.map(valueInput)), alertBox),
       h('details', { class: 'card', open: rest.some((f) => doc.values[f.id]) }, h('summary', null, 'Autres champs (code maladie, arrêt de travail, frais…)'), h('div', { class: 'grid' }, rest.map(valueInput))),
     ];
   }
@@ -421,6 +437,7 @@ export function createEditor(opts) {
     )
   );
   refresh();
+  paintAlert();
   queueMicrotask(() => el.querySelector(mode === 'preset' ? '.card input' : '.patient input')?.focus());
   return el;
 }

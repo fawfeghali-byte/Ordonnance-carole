@@ -451,14 +451,14 @@ export function exportData(includeHistory) {
     version: 1,
     exportedAt: new Date().toISOString(),
     records: [...mem.values()]
-      .filter((r) => includeHistory || r.type !== 'history')
+      .filter((r) => includeHistory || (r.type !== 'history' && r.type !== 'note'))
       .map(({ id, type, data }) => ({ id, type, data })),
   };
 }
 
 export async function importData(json) {
   if (json?.app !== 'ordonnance' || !Array.isArray(json.records)) throw new AppError('Ce fichier n’est pas une sauvegarde valide.');
-  const types = ['preset', 'folder', 'history', 'settings', 'layout', 'scan', 'mydrug'];
+  const types = ['preset', 'folder', 'history', 'note', 'settings', 'layout', 'scan', 'mydrug'];
   let n = 0;
   for (const r of json.records) {
     if (!r || typeof r.id !== 'string' || !types.includes(r.type)) continue;

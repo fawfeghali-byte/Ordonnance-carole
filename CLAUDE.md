@@ -50,6 +50,9 @@ Interface in French and English.
 - "Mes médicaments" entries are unique (no duplicates); the drug list (`data/drugs-moph.json`,
   MOPH National Drugs Database) refreshes itself on each device — regenerate with
   `node scripts/update-drugs.mjs`.
+- Patient notes: dated records of type `note` matched to a patient by normalised name + date of
+  birth (`js/patients.js`), shown in the patient folder; notes marked important also show as a
+  banner while writing an ordonnance for that patient. Never printed; in backups only with patient data.
 - Logo: Lebanese cedar on a prescription sheet (SVG in `js/icons.js`, `assets/logo.svg`).
 
 ## Testing

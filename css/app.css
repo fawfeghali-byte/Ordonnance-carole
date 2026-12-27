@@ -516,3 +516,21 @@ main > * { animation: rise var(--t-slow) var(--ease-out); }
   .file-tile:hover .thumb .page-wrap, .folder-tile:hover .ico.big { transform: none; }
   .tile:active, .pcard:active { transform: scale(0.985); }
 }
+
+/* ---------- Notes du patient ---------- */
+.card.notes { margin-bottom: 20px; }
+.notes-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.note-input { resize: vertical; min-height: 46px; line-height: 1.45; }
+.note-new { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 14px; }
+.note-new-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.note-list { display: flex; flex-direction: column; gap: 8px; }
+.note-row { display: grid; grid-template-columns: 150px 1fr auto; gap: 4px 14px; align-items: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fcfefe; animation: rise var(--t-slow) var(--ease-out) backwards; }
+.note-row.pinned { background: var(--warn-bg); border-color: var(--warn-line); }
+.note-date { font-size: 0.82rem; color: var(--muted); padding-top: 2px; }
+.note-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-tools { display: flex; }
+.note-tools .icon.on { color: #b45309; }
+.patient-alert { margin: 10px 0 4px; padding: 10px 14px; border-radius: 12px; background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn-ink); animation: rise var(--t-slow) var(--ease-out); }
+.patient-alert-title { font-weight: 800; display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+.patient-alert-text { white-space: pre-wrap; overflow-wrap: anywhere; font-weight: 600; }
+@media (max-width: 640px) { .note-row { grid-template-columns: 1fr auto; } .note-date { grid-column: 1 / -1; } }
