@@ -336,19 +336,39 @@ export function createEditor(opts) {
           : `${pages.length} formulaires vont être imprimés. Placez ${pages.length} liasses dans l'imprimante.`;
       if (!(await confirmBox('Prêt à imprimer', text, 'Imprimer'))) return;
     }
+    await printPages(layout, settings, pages, { copies });
+    const who = (doc.values.patientName || '').trim();
+
+    // Après l'impression : enregistrer dans l'historique, ou demander (réglage « Après l'impression »).
+    let choice = 'save';
+    if (settings.afterPrint !== 'save') {
+      choice = await dialog({
+        title: opts.historyId ? 'Enregistrer les modifications ?' : 'Enregistrer cette ordonnance dans l’historique ?',
+        body: h('p', { class: 'hint', dir: 'auto' }, (who ? t('Ordonnance de') + ' ' + who : t('Ordonnance sans nom')) + (doc.values.date ? ' — ' + doc.values.date : '')),
+        buttons: [
+          { label: 'Revenir à l’ordonnance', value: 'back' },
+          { label: 'Ne pas enregistrer', value: 'discard', class: 'danger' },
+          { label: 'Enregistrer', value: 'save', class: 'primary' },
+        ],
+      });
+      if (!choice || choice === 'back') return; // l'ordonnance reste ouverte, rien n'est enregistré
+    }
+    if (choice === 'discard') {
+      dirty = false;
+      opts.onPrinted?.(opts.historyId ? 'Modifications non enregistrées.' : 'Ordonnance non enregistrée.', opts.historyId || opts.sourceId || null, 'info');
+      return;
+    }
     let savedId = opts.historyId;
     if (opts.historyId) await saveHistoryEdit(); // modification : la même ordonnance, pas une nouvelle
     else
       savedId = (await store.put('history', {
         at: Date.now(),
-        patient: (doc.values.patientName || '').trim(),
+        patient: who,
         date: doc.values.date || '',
         presetName: preset?.data.name || opts.presetName || '',
         doc: cleanDoc(doc, false),
       })).id;
-    await printPages(layout, settings, pages, { copies });
-    // Retour à l'accueil, avec confirmation que l'ordonnance est dans l'historique.
-    const who = (doc.values.patientName || '').trim();
+    // Retour à l'accueil (ou au dossier du patient), avec confirmation.
     const msg = opts.historyId
       ? who ? `✔ Ordonnance de ${who} mise à jour dans l’historique.` : '✔ Ordonnance mise à jour dans l’historique.'
       : who ? `✔ Ordonnance de ${who} enregistrée dans l’historique.` : '✔ Ordonnance enregistrée dans l’historique.';

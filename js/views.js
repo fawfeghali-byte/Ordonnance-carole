@@ -228,6 +228,8 @@ try {
 export const resetHistory = () => Object.assign(hv, { patient: null, entry: null, q: '' });
 // Ouvre le dossier du patient auquel appartient cette ordonnance (après renouvellement ou modification).
 export function openPatientOf(recordId) {
+  // Sans ordonnance enregistrée : rester dans le dossier ouvert avant l'ordonnance.
+  if (!recordId) return (hv.entry = null), !!hv.patient;
   const p = patients().find((x) => x.entries.some((r) => r.id === recordId));
   if (!p) return false;
   Object.assign(hv, { patient: p.key, entry: null, q: '' });
@@ -296,7 +298,7 @@ export function historyView(nav) {
     doc.split = true;
     doc.meds = [...(doc.meds || []).filter((m) => medText(m)), emptyMed()];
     const who = r.data.patient || 'sans nom';
-    nav.openEditor({ mode: 'ordonnance', preset: null, presetName: r.data.presetName, doc, title: (renew ? 'Renouvellement — ' : 'Modification — ') + who, backTo: 'history', backLabel: '← Retour', historyId: renew ? null : r.id });
+    nav.openEditor({ mode: 'ordonnance', preset: null, presetName: r.data.presetName, doc, title: (renew ? 'Renouvellement — ' : 'Modification — ') + who, backTo: 'history', backLabel: '← Retour', historyId: renew ? null : r.id, sourceId: r.id });
   };
   const newFor = (p) => {
     nav.pendingPatient = patientValues(p);
@@ -684,6 +686,7 @@ export function settingsView(nav) {
         radio('inkjet', 'Jet d’encre ou laser', 'N’imprime que la feuille du dessus : séparez les feuillets et imprimez l’ordonnance une fois par feuillet.'),
         s.printerType === 'inkjet' ? h('label', { class: 'field inline' }, h('span', null, 'Nombre d’exemplaires par ordonnance (blanc, rose, jaune)'), h('select', { class: 'input num', onchange: (e) => set({ copies: +e.target.value }) }, [1, 2, 3].map((n) => h('option', { value: n, selected: s.copies === n }, n)))) : null,
         radio('impact', 'Matricielle (à impact)', 'Marque tous les feuillets carbone en un seul passage : une seule impression sur la liasse complète.'),
+        h('label', { class: 'field inline' }, h('span', null, 'Après l’impression'), h('select', { class: 'input', style: { width: 'auto' }, onchange: (e) => set({ afterPrint: e.target.value }) }, [['ask', 'Toujours demander s’il faut enregistrer'], ['save', 'Toujours enregistrer dans l’historique']].map(([v, l]) => h('option', { value: v, selected: (s.afterPrint || 'ask') === v }, l)))),
         h('div', { class: 'grid' }, h('label', { class: 'field' }, h('span', null, 'Police'), font), h('label', { class: 'field' }, h('span', null, 'Taille du texte (pt)'), numInput('fontSize', 7, 14, 0.5)), h('label', { class: 'field' }, h('span', null, 'Taille minimale si le texte est long (pt)'), numInput('minFontSize', 5, 14, 0.5))),
         h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!s.bold, onchange: (e) => set({ bold: e.target.checked }) }), ' Texte en gras (plus lisible sur les copies rose et jaune)'),
         h('div', { class: 'note info' }, 'Dans la fenêtre d’impression du navigateur : Marges « Aucune », Échelle « 100 % », et décochez « En-têtes et pieds de page ». À régler une seule fois.')

@@ -32,14 +32,17 @@ const nav = {
       ...opts,
       onBack: () => ((editor = null), nav.go(opts.backTo || 'presets')),
       // Après impression : accueil ; depuis l'historique (renouveler / modifier) : dossier du patient.
-      onPrinted: (msg, recordId) => {
+      onPrinted: (msg, recordId, kind = 'success') => {
         editor = null;
-        if (opts.backTo === 'history' && openPatientOf(recordId)) nav.go('history');
-        else {
+        if (opts.backTo === 'history') {
+          // Dossier du patient : celui de l'ordonnance enregistrée, sinon celui d'où l'on venait.
+          if (!openPatientOf(recordId)) openPatientOf(null);
+          nav.go('history');
+        } else {
           resetHistory();
           nav.go('presets');
         }
-        toast(msg, 'success');
+        toast(msg, kind === 'success' ? 'success' : '');
       },
     };
     editor = createEditor(editorOpts);

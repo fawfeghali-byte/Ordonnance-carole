@@ -50,6 +50,9 @@ Interface in French and English.
 - "Mes médicaments" entries are unique (no duplicates); the drug list (`data/drugs-moph.json`,
   MOPH National Drugs Database) refreshes itself on each device — regenerate with
   `node scripts/update-drugs.mjs`.
+- After printing, the app asks Enregistrer / Ne pas enregistrer / Revenir à l'ordonnance (setting
+  Réglages › Imprimante › « Après l'impression », `afterPrint: 'ask' | 'save'`). Nothing is saved before
+  that answer; Edit + « Ne pas enregistrer » keeps the old version.
 - Patient notes: dated records of type `note` matched to a patient by normalised name + date of
   birth (`js/patients.js`), shown in the patient folder; notes marked important also show as a
   banner while writing an ordonnance for that patient. Never printed; in backups only with patient data.

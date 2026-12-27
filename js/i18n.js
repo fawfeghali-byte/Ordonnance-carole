@@ -107,6 +107,17 @@ const EN = {
   '— Sans dossier —': '— No folder —',
 
   // Historique
+  'Enregistrer les modifications ?': 'Save the changes?',
+  'Enregistrer cette ordonnance dans l’historique ?': 'Save this prescription in the history?',
+  'Ordonnance de': 'Prescription for',
+  'Ordonnance sans nom': 'Prescription with no name',
+  'Revenir à l’ordonnance': 'Back to the prescription',
+  'Ne pas enregistrer': 'Don’t save',
+  'Ordonnance non enregistrée.': 'Prescription not saved.',
+  'Modifications non enregistrées.': 'Changes not saved.',
+  'Après l’impression': 'After printing',
+  'Toujours demander s’il faut enregistrer': 'Always ask whether to save',
+  'Toujours enregistrer dans l’historique': 'Always save in the history',
   Notes: 'Notes',
   'Jamais imprimées': 'Never printed',
   'Ajouter une note (ex. HbA1c 7,2 %, allergie, rappel…)': 'Add a note (e.g. HbA1c 7.2%, allergy, reminder…)',
