@@ -77,12 +77,12 @@ export function toast(msg, kind = '') {
 }
 
 // Boîte de dialogue générique. Renvoie la valeur du bouton choisi (ou null si fermée).
-export function dialog({ title, body, buttons }) {
+export function dialog({ title, body, buttons, className = '' }) {
   return new Promise((resolve) => {
     let result = null;
     const d = h(
       'dialog',
-      { class: 'dlg' },
+      { class: 'dlg ' + className },
       h('h2', null, title),
       h('div', { class: 'dlg-body' }, body),
       h(
@@ -94,6 +94,7 @@ export function dialog({ title, body, buttons }) {
             {
               class: 'btn ' + (b.class || ''),
               type: 'button',
+              'data-autofocus': b.autofocus ? '' : null,
               onclick: () => {
                 const v = typeof b.value === 'function' ? b.value() : b.value;
                 if (v === undefined) return; // validation refusée
@@ -109,7 +110,7 @@ export function dialog({ title, body, buttons }) {
     d.addEventListener('close', () => (d.remove(), resolve(result)));
     document.body.append(d);
     d.showModal();
-    d.querySelector('input,select,textarea')?.focus();
+    (d.querySelector('input,select,textarea') || d.querySelector('[data-autofocus]'))?.focus();
   });
 }
 

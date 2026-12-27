@@ -343,12 +343,13 @@ export function createEditor(opts) {
     let choice = 'save';
     if (settings.afterPrint !== 'save') {
       choice = await dialog({
-        title: opts.historyId ? 'Enregistrer les modifications ?' : 'Enregistrer cette ordonnance dans l’historique ?',
+        title: opts.historyId ? 'Enregistrer les modifications ?' : 'Enregistrer l’ordonnance ?',
         body: h('p', { class: 'hint', dir: 'auto' }, (who ? t('Ordonnance de') + ' ' + who : t('Ordonnance sans nom')) + (doc.values.date ? ' — ' + doc.values.date : '')),
+        className: 'dlg-save',
         buttons: [
-          { label: 'Revenir à l’ordonnance', value: 'back' },
-          { label: 'Ne pas enregistrer', value: 'discard', class: 'danger' },
-          { label: 'Enregistrer', value: 'save', class: 'primary' },
+          { label: '✔ Enregistrer', value: 'save', class: 'primary big', autofocus: true },
+          { label: 'Ne pas enregistrer', value: 'discard', class: 'quiet-danger' },
+          { label: '← Revenir à l’ordonnance', value: 'back', class: 'ghost' },
         ],
       });
       if (!choice || choice === 'back') return; // l'ordonnance reste ouverte, rien n'est enregistré

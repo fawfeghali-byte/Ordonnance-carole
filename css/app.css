@@ -534,3 +534,16 @@ main > * { animation: rise var(--t-slow) var(--ease-out); }
 .patient-alert-title { font-weight: 800; display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
 .patient-alert-text { white-space: pre-wrap; overflow-wrap: anywhere; font-weight: 600; }
 @media (max-width: 640px) { .note-row { grid-template-columns: 1fr auto; } .note-date { grid-column: 1 / -1; } }
+
+/* ---------- « Enregistrer cette ordonnance ? » : un gros bouton, deux choix discrets ---------- */
+.dlg-save { width: min(440px, calc(100vw - 24px)); text-align: center; }
+.dlg-save h2 { font-size: 1.3rem; line-height: 1.3; }
+.dlg-save .dlg-body { margin: 6px 0 20px; }
+.dlg-save .dlg-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dlg-save .dlg-actions .btn { min-height: 48px; justify-content: center; }
+.dlg-save .dlg-actions .btn.big { grid-column: 1 / -1; min-height: 58px; font-size: 1.12rem; }
+.dlg-save .btn.quiet-danger { background: #fff; color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, #fff); }
+.dlg-save .btn.quiet-danger:hover { background: color-mix(in srgb, var(--danger) 7%, #fff); }
+.dlg-save .btn.ghost { background: #fff; }
+.dlg-save .btn:focus-visible { outline-offset: 3px; }
+@media (max-width: 420px) { .dlg-save .dlg-actions { grid-template-columns: 1fr; } }

@@ -108,7 +108,7 @@ const EN = {
 
   // Historique
   'Enregistrer les modifications ?': 'Save the changes?',
-  'Enregistrer cette ordonnance dans l’historique ?': 'Save this prescription in the history?',
+  'Enregistrer l’ordonnance ?': 'Save this prescription?',
   'Ordonnance de': 'Prescription for',
   'Ordonnance sans nom': 'Prescription with no name',
   'Revenir à l’ordonnance': 'Back to the prescription',
