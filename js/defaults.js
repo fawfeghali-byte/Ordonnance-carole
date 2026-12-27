@@ -51,7 +51,7 @@ const PRINT_POSITIONS = {
   insurance: [13, 48],
   'date-0': [21.5, 54],
   'date-1': [28.5, 54],
-  'date-2': [35.5, 52],
+  'date-2': [35.5, 54],
   diseaseCode: [14, 60.5],
   workStop: [56.5, 48],
   treatmentDuration: [98, 46.5],

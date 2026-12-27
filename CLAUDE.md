@@ -33,7 +33,6 @@ Interface in French and English.
 - App: Réglages › Imprimante = Matricielle, Texte en gras on. Calibration décalage **0 ; -6 mm**.
 - The measured per-box print positions are the defaults in `js/defaults.js` (`PRINT_POSITIONS`,
   offset dy −6) for every new account and for Calibration › Réinitialiser.
-  "Date – année" is at y 52 while jour/mois are at 54, as the user gave it (asked if it's a typo).
 
 ## Design decisions to keep
 - Previews (editor, history, thumbnails) use `FORM_LAYOUT` positions on the drawn form
