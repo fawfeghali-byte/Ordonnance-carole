@@ -37,22 +37,72 @@ export async function loginView(onUnlocked) {
   let mode = account || cfg.enabled ? 'login' : 'create';
   const root = h('div', { class: 'login' });
 
+  // Autre compte sur cet appareil : demander avant d'abandonner des modifications non synchronisées.
+  const orConfirm = async (run) => {
+    try {
+      await run(false);
+    } catch (e) {
+      if (!(e instanceof store.UnsyncedError)) throw e;
+      if (!(await confirmBox('Changer de compte', t(e.message) + ' ' + t('Continuer quand même ?'), 'Continuer', true))) return;
+      await run(true);
+    }
+    onUnlocked();
+  };
+
+  // Mot de passe oublié : 1) e-mail, 2) code reçu + nouveau mot de passe.
+  let typedEmail = account?.email || '';
+  let ticket = null;
+  const forgotForm = () => {
+    const email = h('input', { class: 'input', type: 'email', autocomplete: 'username', value: typedEmail, placeholder: 'docteur@exemple.com', required: true });
+    const code = h('input', { class: 'input code', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 12, required: true });
+    const pw = h('input', { class: 'input', type: 'password', autocomplete: 'new-password', required: true });
+    const pw2 = h('input', { class: 'input', type: 'password', autocomplete: 'new-password', required: true });
+    const submit = h('button', { class: 'btn primary big', type: 'submit' }, ticket ? 'Changer le mot de passe' : 'Recevoir le code');
+    const resend = h('button', { type: 'button', class: 'link', onclick: () => busy(resend, async () => ((ticket = await store.requestReset(typedEmail)), toast('Nouveau code envoyé.'))) }, 'Renvoyer un code');
+    return h(
+      'form',
+      {
+        class: 'login-card',
+        onsubmit: (e) => {
+          e.preventDefault();
+          if (ticket && pw.value !== pw2.value) return toast('Les deux mots de passe ne sont pas identiques.', 'error');
+          busy(submit, async () => {
+            if (ticket) return orConfirm((force) => store.confirmReset(ticket, code.value, pw.value, force));
+            ticket = await store.requestReset(email.value);
+            typedEmail = ticket.email;
+            paint();
+          });
+        },
+      },
+      langSwitch(paint),
+      h('h1', null, 'Mot de passe oublié'),
+      h('p', { class: 'hint center' }, ticket ? 'Si un compte existe avec cette adresse, un code vient d’y être envoyé. Pensez à regarder dans les courriers indésirables.' : 'Un code à usage unique vous sera envoyé par e-mail.'),
+      ticket
+        ? [
+            h('label', { class: 'field' }, h('span', null, 'Code reçu par e-mail'), code),
+            h('label', { class: 'field' }, h('span', null, 'Nouveau mot de passe (10 caractères minimum)'), pw),
+            h('label', { class: 'field' }, h('span', null, 'Confirmer le nouveau mot de passe'), pw2),
+          ]
+        : h('label', { class: 'field' }, h('span', null, 'E-mail'), email),
+      submit,
+      ticket ? resend : null,
+      h('button', { type: 'button', class: 'link', onclick: () => ((ticket = null), (mode = 'login'), paint()) }, 'Retour à la connexion')
+    );
+  };
+
   const paint = () => {
-    const email = h('input', { class: 'input', type: 'email', autocomplete: 'username', value: account?.email || '', placeholder: 'docteur@exemple.com', required: true });
+    const email = h('input', { class: 'input', type: 'email', autocomplete: 'username', value: typedEmail, placeholder: 'docteur@exemple.com', required: true });
     const pw = h('input', { class: 'input', type: 'password', autocomplete: mode === 'create' ? 'new-password' : 'current-password', required: true });
     const pw2 = h('input', { class: 'input', type: 'password', autocomplete: 'new-password' });
     const submit = h('button', { class: 'btn primary big', type: 'submit' }, mode === 'create' ? 'Créer mon accès' : 'Se connecter');
-    const form = h(
+    const form = mode === 'forgot' ? forgotForm() : h(
       'form',
       {
         class: 'login-card',
         onsubmit: (e) => {
           e.preventDefault();
           if (mode === 'create' && pw.value !== pw2.value) return toast('Les deux mots de passe ne sont pas identiques.', 'error');
-          busy(submit, async () => {
-            await store.unlock(email.value, pw.value, mode);
-            onUnlocked();
-          });
+          busy(submit, () => orConfirm((force) => store.unlock(email.value, pw.value, mode, force)));
         },
       },
       langSwitch(paint),
@@ -62,27 +112,16 @@ export async function loginView(onUnlocked) {
       h('label', { class: 'field' }, h('span', null, 'Mot de passe'), pw),
       mode === 'create' ? h('label', { class: 'field' }, h('span', null, 'Confirmer le mot de passe'), pw2) : null,
       mode === 'create'
-        ? h('div', { class: 'note warn' }, 'Ce mot de passe chiffre toutes les données. Personne ne peut le récupérer s’il est oublié : notez-le en lieu sûr et faites des sauvegardes régulières (Réglages › Sauvegarde).')
+        ? h('div', { class: 'note warn' }, cfg.enabled ? 'Utilisez une adresse e-mail que vous consultez : le code pour changer un mot de passe oublié y sera envoyé.' : 'Ce mot de passe chiffre toutes les données. Personne ne peut le récupérer s’il est oublié : notez-le en lieu sûr et faites des sauvegardes régulières (Réglages › Sauvegarde).')
         : null,
       submit,
-      !account && closed
+      mode === 'login' && cfg.enabled
+        ? h('button', { type: 'button', class: 'link', onclick: () => ((typedEmail = email.value.trim() || typedEmail), (ticket = null), (mode = 'forgot'), paint()) }, 'Mot de passe oublié ?')
+        : null,
+      closed || (account && !cfg.enabled)
         ? null
-        : !account
-        ? h('button', { type: 'button', class: 'link', onclick: () => ((mode = mode === 'create' ? 'login' : 'create'), paint()) }, mode === 'create' ? 'J’ai déjà un accès : me connecter' : 'Première utilisation ? Créer mon accès')
-        : h(
-            'button',
-            {
-              type: 'button',
-              class: 'link',
-              onclick: async () => {
-                if (!(await confirmBox('Réinitialiser cet appareil', 'Toutes les données enregistrées sur CET appareil seront effacées (modèles, historique, réglages). Les données déjà synchronisées restent disponibles en vous reconnectant. Continuer ?', 'Tout effacer', true))) return;
-                await store.resetDevice();
-                location.reload();
-              },
-            },
-            'Mot de passe oublié / autre compte : réinitialiser cet appareil'
-          ),
-      h('p', { class: 'hint center' }, cfg.enabled ? 'Synchronisation activée — données chiffrées de bout en bout.' : 'Mode local : les données restent chiffrées sur cet appareil (synchronisation non configurée).')
+        : h('button', { type: 'button', class: 'link', onclick: () => ((mode = mode === 'create' ? 'login' : 'create'), paint()) }, mode === 'create' ? 'J’ai déjà un accès : me connecter' : 'Première utilisation ? Créer mon accès'),
+      h('p', { class: 'hint center' }, cfg.enabled ? 'Synchronisation activée — données chiffrées.' : 'Mode local : les données restent chiffrées sur cet appareil (synchronisation non configurée).')
     );
     const perk = (ic, title, text) => h('li', null, svgIcon(ic), h('div', null, h('b', null, title), h('span', null, text)));
     const brand = h(
@@ -701,7 +740,8 @@ export function settingsView(nav) {
           if (!ok) return;
           try { await store.changePassword(f[0].value, f[1].value); toast('Mot de passe changé.'); } catch (e) { toast(e instanceof store.AppError ? e.message : 'Erreur : ' + e.message, 'error'); }
         } }, 'Changer le mot de passe'),
-        h('p', { class: 'hint' }, `Connecté : ${store.currentEmail()}. Les données sont chiffrées (AES-256) avec votre mot de passe, sur cet appareil comme sur le serveur de synchronisation.`)
+        h('p', { class: 'hint' }, `Connecté : ${store.currentEmail()}. Les données sont chiffrées (AES-256) sur cet appareil comme sur le serveur de synchronisation.`),
+        store.recoveryState() ? h('p', { class: 'hint' }, store.recoveryState() === 'ok' ? '✔ Mot de passe oublié : la récupération par e-mail est prête.' : '⚠ Mot de passe oublié : la récupération par e-mail n’est pas encore activée sur le serveur.') : null
       ),
       h('section', { class: 'card' },
         h('h2', null, 'Sauvegarde'),

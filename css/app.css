@@ -537,3 +537,4 @@ main > * { animation: rise var(--t-slow) var(--ease-out); }
 .dlg-save .btn.ghost { background: #fff; }
 .dlg-save .btn:focus-visible { outline-offset: 3px; }
 @media (max-width: 500px) { .dlg-save .dlg-actions { grid-template-columns: 1fr; } }
+.login-card .input.code { font-size: 1.25rem; letter-spacing: 0.25em; font-variant-numeric: tabular-nums; }

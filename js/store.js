@@ -87,70 +87,165 @@ async function wipeLocal() {
   mem.clear();
 }
 
-// Efface toutes les données de CET appareil (les données synchronisées restent sur le serveur).
-export async function resetDevice() {
-  await open();
-  lock();
-  await wipeLocal();
+// Les données sont chiffrées avec une clé fixe ; le mot de passe ne sert qu'à ouvrir cette clé.
+// (Comptes d'origine : la clé des données est celle dérivée du mot de passe, d'où l'absence de « wrap ».)
+async function adopt(e, keys, dataKey = keys.key) {
+  email = e;
+  key = dataKey;
+  authPassword = keys.authPassword;
+  await kvSet('account', {
+    email,
+    check: await encryptJSON(key, { ok: 1 }),
+    wrap: await encryptJSON(keys.key, { k: await exportKey(key) }),
+  });
+}
+const opens = async (k, account) => {
+  try {
+    return (await decryptJSON(k, account.check)).ok === 1;
+  } catch {
+    return false;
+  }
+};
+// Clé des données ouverte par ce mot de passe, ou null s'il est faux.
+async function openAccount(account, keys) {
+  let k = keys.key;
+  if (account.wrap)
+    try {
+      k = await importKey((await decryptJSON(keys.key, account.wrap)).k);
+    } catch {
+      return null;
+    }
+  return (await opens(k, account)) ? k : null;
+}
+// Installe un compte sur cet appareil ; les données locales sont gardées si ce sont les mêmes.
+async function install(e, keys, dataKey) {
+  const account = await kvGet('account');
+  if (!(account && account.email === e && (await opens(dataKey, account)))) await wipeLocal();
+  await adopt(e, keys, dataKey);
 }
 
-async function adopt(e, keys) {
-  email = e;
-  key = keys.key;
-  authPassword = keys.authPassword;
-  await kvSet('account', { email, check: await encryptJSON(key, { ok: 1 }) });
+// Changement de compte sur cet appareil : ne pas perdre en silence ce qui n'est pas encore synchronisé.
+export class UnsyncedError extends AppError {}
+async function guardSwitch(e, force) {
+  const account = await kvGet('account');
+  if (force || !account || account.email === e) return;
+  if ((await recAll()).some((r) => r.dirty)) throw new UnsyncedError(`Des modifications de ${account.email} ne sont pas encore synchronisées et seraient perdues.`);
 }
+
+const cleanEmail = (raw) => {
+  const e = raw.trim().toLowerCase();
+  if (!/^\S+@\S+\.\S+$/.test(e)) throw new AppError('Adresse e-mail invalide.');
+  return e;
+};
+const offline = (err) => new AppError(err instanceof AppError ? err.message : 'Connexion impossible. Vérifiez votre connexion internet.');
 
 // mode: 'login' | 'create'
-export async function unlock(rawEmail, password, mode) {
+export async function unlock(rawEmail, password, mode, force = false) {
   await open();
-  const e = rawEmail.trim().toLowerCase();
-  if (!/^\S+@\S+\.\S+$/.test(e)) throw new AppError('Adresse e-mail invalide.');
-  const account = await kvGet('account');
-  if (account && account.email !== e)
-    throw new AppError(`Cet appareil est associé à ${account.email}. Utilisez cette adresse, ou réinitialisez l'appareil.`);
+  const e = cleanEmail(rawEmail);
+  const cfg = syncConfig();
+  let account = await kvGet('account');
+  if (account && account.email !== e) {
+    if (!cfg.enabled) throw new AppError(`Cet appareil est associé à ${account.email}. Utilisez cette adresse.`);
+    await guardSwitch(e, force);
+    account = null; // autre compte : remplacé seulement une fois la connexion réussie
+  }
   if (mode === 'create' && password.length < 10)
     throw new AppError('Choisissez un mot de passe d’au moins 10 caractères.');
   const keys = await deriveKeys(e, password);
-  const cfg = syncConfig();
+
+  // Clé des données d'un compte du serveur : la clé enregistrée, sinon celle du mot de passe.
+  const joinRemote = async (session) => {
+    const secret = await remoteSecret(session.access_token);
+    await install(e, keys, secret ? await importKey(secret) : keys.key);
+  };
 
   if (account) {
-    let ok = false;
-    try {
-      ok = (await decryptJSON(keys.key, account.check)).ok === 1;
-    } catch {}
-    if (!ok) {
-      // Le mot de passe a peut-être été changé depuis un autre appareil.
-      if (cfg.enabled && (await remoteLogin(e, keys.authPassword).catch(() => null))) {
-        await wipeLocal();
-        await adopt(e, keys);
-      } else throw new AppError('Mot de passe incorrect.');
-    } else {
+    const dataKey = await openAccount(account, keys);
+    if (dataKey) {
       email = e;
-      key = keys.key;
+      key = dataKey;
       authPassword = keys.authPassword;
+      if (!account.wrap) await adopt(e, keys, dataKey);
+    } else {
+      // Le mot de passe a peut-être été changé depuis un autre appareil.
+      const s = cfg.enabled ? await remoteLogin(e, keys.authPassword).catch(() => null) : null;
+      if (!s) throw new AppError('Mot de passe incorrect.');
+      await joinRemote(s).catch((err) => { throw offline(err); });
     }
   } else if (mode === 'create') {
     if (cfg.enabled) {
       // Si un compte existe déjà sur le serveur avec ce mot de passe, on le reprend ; sinon on le crée.
       const s = await remoteLogin(e, keys.authPassword).catch(() => null);
-      if (!s) await remoteSignup(e, keys.authPassword);
-    }
-    await adopt(e, keys);
+      if (s) await joinRemote(s).catch((err) => { throw offline(err); });
+      else {
+        await remoteSignup(e, keys.authPassword);
+        await install(e, keys, keys.key);
+      }
+    } else await adopt(e, keys);
   } else {
     if (!cfg.enabled) throw new AppError('Aucun accès n’existe encore sur cet appareil. Choisissez « Créer mon accès ».');
     let s;
     try {
       s = await remoteLogin(e, keys.authPassword);
+      if (s) await joinRemote(s);
     } catch (err) {
-      throw new AppError(err instanceof AppError ? err.message : 'Connexion impossible. Vérifiez votre connexion internet.');
+      throw offline(err);
     }
     if (!s) throw new AppError('E-mail ou mot de passe incorrect.');
-    await adopt(e, keys);
   }
+  await enter();
+}
+
+async function enter() {
   await loadAll();
   await persistUnlock();
   startSync();
+}
+
+// ---------- Mot de passe oublié : code envoyé par e-mail ----------
+export async function requestReset(rawEmail) {
+  await open();
+  const e = cleanEmail(rawEmail);
+  let r;
+  try {
+    r = await http('POST', '/auth/v1/recover', { email: e });
+  } catch (err) {
+    throw offline(err);
+  }
+  if (r.status === 429) throw new AppError('Trop de demandes. Patientez quelques minutes avant de redemander un code.');
+  if (!r.ok) throw new AppError('L’envoi du code a échoué (' + r.status + '). Réessayez plus tard.');
+  return { email: e, token: null, secret: null };
+}
+
+// ticket : renvoyé par requestReset. Le code ne sert qu'une fois : une fois accepté, on garde la session
+// dans le ticket pour pouvoir réessayer si la suite échoue.
+export async function confirmReset(ticket, code, newPw, force = false) {
+  if (newPw.length < 10) throw new AppError('Le nouveau mot de passe doit contenir au moins 10 caractères.');
+  await guardSwitch(ticket.email, force);
+  try {
+    if (!ticket.session) {
+      const r = await http('POST', '/auth/v1/verify', { type: 'recovery', email: ticket.email, token: code.replace(/\D/g, '') });
+      if (r.status === 429) throw new AppError('Trop d’essais. Patientez quelques minutes.');
+      if (!r.ok || !r.json?.access_token) throw new AppError('Code incorrect ou expiré.');
+      ticket.session = r.json;
+    }
+    const token = ticket.session.access_token;
+    // Sans la clé enregistrée, un nouveau mot de passe rendrait les données illisibles : on s'arrête avant.
+    const secret = await remoteSecret(token);
+    if (!secret)
+      throw new AppError('La récupération n’est pas encore activée pour ce compte : le mot de passe n’a pas été changé.');
+    const dataKey = await importKey(secret);
+    const keys = await deriveKeys(ticket.email, newPw);
+    const r = await http('PUT', '/auth/v1/user', { password: keys.authPassword }, token);
+    const same = r.json?.error_code === 'same_password' || r.json?.code === 'same_password';
+    if (!r.ok && !same) throw new AppError('Le mot de passe n’a pas été changé (' + r.status + '). Réessayez.');
+    await install(ticket.email, keys, dataKey);
+    await saveSession(ticket.session);
+  } catch (err) {
+    throw offline(err);
+  }
+  await enter();
 }
 
 // Reprise après rechargement de la page (même onglet uniquement).
@@ -179,6 +274,7 @@ export async function resume() {
 export function lock() {
   key = null;
   authPassword = null;
+  recovery = null;
   mem.clear();
   sessionStorage.removeItem(SESSION_KEY);
   clearInterval(syncTimer);
@@ -191,20 +287,25 @@ export async function changePassword(oldPw, newPw) {
   const old = await deriveKeys(email, oldPw);
   if (old.authPassword !== authPassword) throw new AppError('Mot de passe actuel incorrect.');
   const next = await deriveKeys(email, newPw);
+  let dataKey = key;
   if (syncConfig().enabled) {
+    const failed = 'Synchronisation impossible pour le moment : le mot de passe n’a pas été changé. Réessayez en ligne.';
     await syncNow();
-    if (status.state !== 'ok')
-      throw new AppError('Synchronisation impossible pour le moment : le mot de passe n’a pas été changé. Réessayez en ligne.');
+    if (status.state !== 'ok') throw new AppError(failed);
+    const secret = await remoteSecret(await ensureSession());
+    if (secret === undefined) dataKey = next.key; // table « recovery » absente : la clé suit le mot de passe
+    else if (secret !== (await exportKey(key))) throw new AppError(failed);
     await api('PUT', '/auth/v1/user', { password: next.authPassword });
   }
-  key = next.key;
-  authPassword = next.authPassword;
-  const now = Date.now();
-  for (const r of mem.values()) {
-    r.updatedAt = now;
-    await recPut({ id: r.id, updatedAt: now, deleted: 0, dirty: 1, enc: await encryptJSON(key, { type: r.type, data: r.data }) });
+  const rekey = dataKey !== key;
+  await adopt(email, next, dataKey);
+  if (rekey) {
+    const now = Date.now();
+    for (const r of mem.values()) {
+      r.updatedAt = now;
+      await recPut({ id: r.id, updatedAt: now, deleted: 0, dirty: 1, enc: await encryptJSON(key, { type: r.type, data: r.data }) });
+    }
   }
-  await kvSet('account', { email, check: await encryptJSON(key, { ok: 1 }) });
   await persistUnlock();
   scheduleSync();
 }
@@ -288,7 +389,8 @@ async function http(method, path, body, token) {
   const cfg = syncConfig();
   const headers = { apikey: cfg.anon, 'Content-Type': 'application/json' };
   if (token) headers.Authorization = 'Bearer ' + token;
-  if (method === 'POST' && path.startsWith('/rest/')) headers.Prefer = 'resolution=merge-duplicates,return=minimal';
+  if (method === 'POST' && path.startsWith('/rest/'))
+    headers.Prefer = `resolution=${path.startsWith('/rest/v1/recovery') ? 'ignore' : 'merge'}-duplicates,return=minimal`;
   const res = await fetch(cfg.url + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
   const text = await res.text();
   let json = null;
@@ -352,6 +454,34 @@ async function api(method, path, body) {
   const r = await http(method, path, body, token);
   if (!r.ok) throw new Error((r.json && (r.json.message || r.json.msg)) || 'HTTP ' + r.status);
   return r.json;
+}
+
+// ---------- Clé de secours (table « recovery ») ----------
+// Permet « Mot de passe oublié » : après le code reçu par e-mail, le médecin retrouve la clé de ses données.
+// Contrepartie acceptée par l'utilisateur : qui contrôle sa boîte e-mail ou le projet Supabase peut lire les données.
+let recovery = null; // 'ok' | 'missing' (table absente) | null (pas encore vérifié)
+export const recoveryState = () => recovery;
+
+// La clé enregistrée, null s'il n'y en a pas, undefined si la table n'existe pas encore.
+async function remoteSecret(token) {
+  const r = await http('GET', '/rest/v1/recovery?select=secret', null, token);
+  if (r.ok) return r.json?.[0]?.secret || null;
+  if (r.status === 404) return undefined;
+  throw new Error('HTTP ' + r.status);
+}
+
+async function ensureRecovery(k) {
+  if (recovery === 'ok') return;
+  const secret = await remoteSecret(await ensureSession());
+  if (secret === undefined) return void (recovery = 'missing');
+  if (secret === null) {
+    // N'enregistrer que la clé qui ouvre vraiment les données du serveur.
+    const [last] = await api('GET', '/rest/v1/records?select=data&deleted=is.false&order=rev.desc&limit=1');
+    if (last) await decryptJSON(k, last.data);
+    if (key !== k) return;
+    await api('POST', '/rest/v1/recovery?on_conflict=user_id', [{ secret: await exportKey(k) }]);
+  }
+  if (key === k) recovery = 'ok';
 }
 
 let syncing = false;
@@ -426,6 +556,8 @@ export async function syncNow() {
         if (cur && cur.updatedAt === r.updatedAt) await recPut({ ...cur, dirty: 0 });
       }
     }
+    if (key !== k) return;
+    await ensureRecovery(k).catch(() => {}); // facultatif : ne bloque jamais la synchronisation
     if (key !== k) return;
     setStatus('ok');
     if (changed) emit();

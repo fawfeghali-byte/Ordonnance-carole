@@ -79,12 +79,16 @@ against the left guide, top edge first. Don't touch the printer's Micro Adjust b
 
 ## Security
 
-- The password derives (PBKDF2-SHA-256, 600,000 rounds) an AES-256-GCM key that
-  encrypts every record in the browser, both on the device and before upload.
-  The sync server only ever stores ciphertext.
+- Every record is encrypted (AES-256-GCM) in the browser, on the device and before
+  upload. The data key is fixed; the password (PBKDF2-SHA-256, 600,000 rounds) opens it.
+- **Forgotten password:** a one-time code is e-mailed, then a new password is chosen.
+  To make this possible the data key is stored in the Supabase table `recovery`, readable
+  only by the signed-in account. Consequence (accepted by the owner): whoever controls the
+  doctor's mailbox or the Supabase project can read the data. Protect both with a strong
+  password and two-step verification.
 - Auto-lock after inactivity (10 min by default), manual lock button.
-- **A forgotten password cannot be recovered.** Keep it somewhere safe and export
-  a backup regularly. Backup files are *not* encrypted.
+- Export a backup regularly. Backup files are *not* encrypted. In local mode (no sync) a
+  forgotten password cannot be recovered.
 - The app must be served over **HTTPS** (browsers refuse to encrypt otherwise).
 
 ## Hosting
@@ -101,7 +105,7 @@ one device.
 
 ## Sync across devices, for one doctor only
 
-Sync uses a free [Supabase](https://supabase.com) project as an encrypted mailbox.
+Sync uses a free [Supabase](https://supabase.com) project that stores the encrypted records.
 
 1. Create a Supabase project (EU region recommended).
 2. *SQL Editor* → paste all of `supabase/schema.sql` → *Run*. This creates the
@@ -119,8 +123,19 @@ Sync uses a free [Supabase](https://supabase.com) project as an encrypted mailbo
      disappears from the login page.
 7. On the other devices, open the app and sign in with the same e-mail and password.
 
-After step 6 nobody else can create an account, and without the doctor's password
-nobody can read anything: the server only holds encrypted data.
+After step 6 nobody else can create an account.
+
+### Forgotten password e-mails
+
+1. *SQL Editor*: run `supabase/schema.sql` (safe to run again on an existing project).
+2. *Authentication › Emails › SMTP Settings*: turn on custom SMTP. Supabase's built-in sender
+   only delivers to members of the Supabase organisation, about 2 e-mails per hour. With Gmail:
+   host `smtp.gmail.com`, port `465`, the Gmail address as user and sender, and a Google
+   *app password* (needs two-step verification) as password.
+3. *Authentication › Emails › Templates › Reset password*: subject `Votre code`, body = all of
+   `supabase/email-code.html` (it contains `{{ .Token }}`, the code).
+4. Open the app once on a device that is already signed in. *Réglages › Sécurité* then shows
+   that recovery is ready.
 
 The interface language (Français / English) is switched from the login page or the
 top bar and is remembered per device.
@@ -152,4 +167,5 @@ Commit and redeploy: each device picks up the new list by itself the next time t
 | `js/store.js`, `js/crypto.js` | Encrypted storage and sync |
 | `js/i18n.js` | English translations of the French interface |
 | `js/drugs.js`, `data/drugs-moph.json` | Autocomplete and the Ministry list |
-| `supabase/schema.sql` | Sync table with row-level security |
+| `supabase/schema.sql` | Sync and recovery tables with row-level security |
+| `supabase/email-code.html` | Text of the forgotten-password e-mail |

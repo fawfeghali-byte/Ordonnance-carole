@@ -1,5 +1,7 @@
 -- Ordonnance — table de synchronisation (à coller dans Supabase > SQL Editor > Run).
--- Le serveur ne stocke que des données chiffrées par le navigateur (AES-256-GCM).
+-- Les données sont chiffrées par le navigateur (AES-256-GCM). La table « recovery » garde la clé de secours
+-- qui permet « Mot de passe oublié » par e-mail : protégez bien l'accès à ce projet Supabase.
+-- Le fichier peut être relancé sans risque : il ne supprime aucune donnée.
 
 create table if not exists public.records (
   user_id    uuid    not null default auth.uid() references auth.users (id) on delete cascade,
@@ -33,6 +35,22 @@ create policy "own rows" on public.records for all to authenticated
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 grant select, insert, update, delete on public.records to authenticated;
+
+-- Clé de secours pour « Mot de passe oublié » : lisible seulement par le compte connecté, jamais modifiable.
+create table if not exists public.recovery (
+  user_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
+  secret  text not null
+);
+
+alter table public.recovery enable row level security;
+
+drop policy if exists "read own key" on public.recovery;
+create policy "read own key" on public.recovery for select to authenticated using (auth.uid() = user_id);
+drop policy if exists "add own key" on public.recovery;
+create policy "add own key" on public.recovery for insert to authenticated with check (auth.uid() = user_id);
+
+revoke all on public.recovery from anon, authenticated;
+grant select, insert on public.recovery to authenticated;
 
 -- Un seul médecin : dès qu'un compte existe, toute nouvelle inscription est refusée par la base.
 create or replace function public.only_one_doctor() returns trigger

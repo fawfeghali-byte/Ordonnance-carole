@@ -14,7 +14,12 @@ Interface in French and English.
   (`git push origin HEAD:main`) — the user asked for main to be kept in sync.
 - **Hosting:** Cloudflare (Workers & Pages project "dr-carolesaade", `*.workers.dev`).
 - **Sync:** Supabase project configured in `config.js` (URL + publishable key, not secret).
-  Data is end-to-end encrypted in the browser; the server only stores ciphertext.
+  Records are encrypted in the browser with a fixed data key that the password opens (`account.wrap`).
+  The user chose e-mail-only password recovery, so that key is also stored in the Supabase table
+  `recovery` (no longer end-to-end: don't claim it is). Never let a reset or password change proceed
+  when that key is unavailable. The user does not want a "reset this device" button; signing in with
+  another account replaces the local one, with a warning if changes are unsynced.
+  Needs in Supabase: updated `schema.sql`, custom SMTP, `email-code.html` template (README).
   Sign-ups are restricted to one account (`supabase/schema.sql` trigger + Supabase setting).
   Free plan: the project pauses after about a week without use; it must be restored from the
   Supabase dashboard (a keep-alive job was offered, not set up).
