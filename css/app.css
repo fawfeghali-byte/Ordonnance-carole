@@ -174,8 +174,8 @@ details.card[open] > summary ~ * { animation: rise var(--t-slow) var(--ease-out)
 .logo.sm { width: 40px; height: 40px; }
 .logo.md { width: 44px; height: 44px; }
 .logo.lg { width: 72px; height: 72px; margin: 0 auto 10px; }
-.logo .logo-pill { transform-origin: 32px 32px; transition: transform var(--t-slow) var(--ease-spring); }
-.brand:hover .logo-pill, .login-brand-top:hover .logo-pill { transform: rotate(-12deg); }
+.logo .logo-line { transform-origin: 32px 32px; transition: transform var(--t-slow) var(--ease-spring); }
+.brand:hover .logo-line, .login-brand-top:hover .logo-line { transform: scale(1.06); }
 .tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .tabs::-webkit-scrollbar { display: none; }
 .tab {
@@ -225,7 +225,7 @@ main > * { animation: rise var(--t-slow) var(--ease-out); }
 .login-brand-top { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 1.35rem; position: relative; z-index: 1; }
 .login-brand-top .brand-name { color: #fff; }
 /* Sur le panneau vert, la tuile du logo passe en blanc. */
-.login-brand .logo { --logo-tile: #fff; --logo-pill: var(--accent); }
+.login-brand .logo { --logo-tile: #fff; --logo-line: var(--accent); }
 .login-brand h2 { margin-top: auto; color: #fff; font-size: 1.85rem; line-height: 1.2; font-weight: 800; max-width: 15ch; position: relative; z-index: 1; }
 .perks { list-style: none; margin: 4px 0 auto; padding: 0; display: flex; flex-direction: column; gap: 16px; position: relative; z-index: 1; }
 .perks li { display: flex; gap: 14px; align-items: flex-start; animation: rise 520ms var(--ease-out) backwards; }

@@ -63,7 +63,7 @@ export function icon(name, cls = '') {
 // Logo : cèdre du Liban sur une feuille d'ordonnance au coin plié, sur une tuile teal.
 export const LOGO_SVG = `<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
   <rect x="2" y="2" width="60" height="60" rx="15" fill="var(--logo-tile, #1f6246)"/>
-  <g class="logo-pill"><g transform="rotate(-45 32 32)" fill="var(--logo-pill, #fff)"><path d="M32 21.5h11.5a10.5 10.5 0 0 1 0 21H32z" fill-opacity=".42"/><path d="M32 21.5H20.5a10.5 10.5 0 0 0 0 21H32z"/></g></g>
+  <path class="logo-line" d="M9.5 36H15.5L21 19L28 46L32 36C39.5 36 47.5 30.5 47.5 23C47.5 15.5 38.5 15.5 38.5 25C38.5 33 42.5 37.5 47.5 37.5C51 37.5 53.5 35.5 55 33" fill="none" stroke="var(--logo-line, #fff)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
 
 export function logo(cls = '') {

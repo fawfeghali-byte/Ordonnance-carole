@@ -67,8 +67,9 @@ Interface in French and English.
   work, `confirmLeave`). Login page and browser tab say « Cursive », the product name the user chose
   (after « Ordonnance », judged tacky, and « Espace médecin »). The user plans to sell it to other doctors;
   Dr Carole is the first customer, so keep her name out of anything shared.
-- Logo: two-tone capsule on a green tile (SVG in `js/icons.js`, `assets/logo.svg`; `assets/logo-180.png`
-  is the iPad/iPhone home-screen icon). It replaced the cedar, which the user disliked.
+- Logo (chosen by the user): a heartbeat turning into handwriting, white line on a green tile (SVG in
+  `js/icons.js`; `assets/logo.svg` is the browser-tab version with a thicker line; `assets/logo-180.png` is
+  the iPad/iPhone home-screen icon). Earlier logos, no longer used: cedar, capsule.
 
 ## Caching
 `_headers` sets `Cache-Control: no-cache` on every file so browsers (iPad Safari especially) revalidate
