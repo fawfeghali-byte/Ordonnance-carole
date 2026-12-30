@@ -36,7 +36,7 @@ Interface in French and English.
   margins None, scale 100%, headers/footers off. Safari shrinks the page — avoid.
 - Printer: left paper guide at **+1**, thickness lever **2** for real forms (−1/0 for plain paper),
   paper lever on single sheets, one set at a time, top edge first, against the left guide.
-- App: Réglages › Imprimante = Matricielle, Texte en gras on. Calibration décalage **0 ; -6 mm**.
+- App: Réglages › Imprimante = Matricielle (default for every new account), Texte en gras on. Calibration décalage **0 ; -6 mm**.
 - The measured per-box print positions are the defaults in `js/defaults.js` (`PRINT_POSITIONS`,
   offset dy −6) for every new account and for Calibration › Réinitialiser.
 

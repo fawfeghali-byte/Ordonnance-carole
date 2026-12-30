@@ -88,7 +88,7 @@ export const DEFAULT_LAYOUT = {
 };
 
 export const DEFAULT_SETTINGS = {
-  printerType: 'inkjet', // 'inkjet' (jet d'encre / laser) ou 'impact' (matricielle)
+  printerType: 'impact', // 'impact' (matricielle) ou 'inkjet' (jet d'encre / laser)
   copies: 3, // pour jet d'encre / laser : un passage par feuillet
   fontFamily: 'Arial, Helvetica, sans-serif',
   fontSize: 10,

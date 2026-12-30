@@ -720,9 +720,9 @@ export function settingsView(nav) {
     root.replaceChildren(
       h('section', { class: 'card' },
         h('h2', null, 'Imprimante'),
+        radio('impact', 'Matricielle (à impact)', 'Marque tous les feuillets carbone en un seul passage : une seule impression sur la liasse complète.'),
         radio('inkjet', 'Jet d’encre ou laser', 'N’imprime que la feuille du dessus : séparez les feuillets et imprimez l’ordonnance une fois par feuillet.'),
         s.printerType === 'inkjet' ? h('label', { class: 'field inline' }, h('span', null, 'Nombre d’exemplaires par ordonnance (blanc, rose, jaune)'), h('select', { class: 'input num', onchange: (e) => set({ copies: +e.target.value }) }, [1, 2, 3].map((n) => h('option', { value: n, selected: s.copies === n }, n)))) : null,
-        radio('impact', 'Matricielle (à impact)', 'Marque tous les feuillets carbone en un seul passage : une seule impression sur la liasse complète.'),
         h('label', { class: 'field inline' }, h('span', null, 'Après l’impression'), h('select', { class: 'input', style: { width: 'auto' }, onchange: (e) => set({ afterPrint: e.target.value }) }, [['ask', 'Toujours demander s’il faut enregistrer'], ['save', 'Toujours enregistrer dans l’historique']].map(([v, l]) => h('option', { value: v, selected: (s.afterPrint || 'ask') === v }, l)))),
         h('div', { class: 'grid' }, h('label', { class: 'field' }, h('span', null, 'Police'), font), h('label', { class: 'field' }, h('span', null, 'Taille du texte (pt)'), numInput('fontSize', 7, 14, 0.5)), h('label', { class: 'field' }, h('span', null, 'Taille minimale si le texte est long (pt)'), numInput('minFontSize', 5, 14, 0.5))),
         h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!s.bold, onchange: (e) => set({ bold: e.target.checked }) }), ' Texte en gras (plus lisible sur les copies rose et jaune)'),
