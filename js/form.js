@@ -1,5 +1,7 @@
 // Rendu du formulaire en millimètres : même code pour l'aperçu, la calibration et l'impression.
 import { h } from './util.js';
+import { t } from './i18n.js';
+import { resolveStyle, MED_PARTS } from './style.js';
 
 const PX_PER_MM = 96 / 25.4;
 let ctx;
@@ -10,15 +12,62 @@ export function textWidthMm(text, pt, family, bold) {
   return ctx.measureText(text).width / PX_PER_MM;
 }
 
+// Texte d'une case, découpé en morceaux de même style : [{ text, s: { b, u, font, size } }].
+const sameStyle = (a, b) => a.b === b.b && a.u === b.u && a.font === b.font && a.size === b.size;
+function runsOf(f, text, med, settings, styles) {
+  if (f.kind !== 'med' || !med?.parts) {
+    const key = f.from || f.id;
+    return [{ text, s: f.kind === 'text' ? resolveStyle(settings, key, styles?.[key], f.size) : resolveStyle(settings, '', null, f.size) }];
+  }
+  const plain = resolveStyle(settings, '', null, f.size);
+  const runs = [];
+  const add = (txt, s) => {
+    const last = runs[runs.length - 1];
+    if (last && sameStyle(last.s, s)) last.text += txt;
+    else runs.push({ text: txt, s });
+  };
+  med.parts.forEach((p, i) => {
+    if (i) add(' – ', plain);
+    add(p.text, resolveStyle(settings, 'med.' + p.key, p.style, f.size));
+  });
+  return runs;
+}
+
+// Ligne de médicament aux styles mélangés : on place les mots un à un, chaque ligne prend la hauteur de son plus grand texte.
+function mixedOver(runs, sizes, field) {
+  const LINE = 0.3528 * 1.15;
+  let x = 0, tall = 0, total = 0, word = 0, wordPt = 0;
+  const place = () => {
+    if (x && x + word > field.w * 0.98) (total += tall * LINE), (x = 0), (tall = 0);
+    // Un mot plus large que la case est coupé sur plusieurs lignes.
+    while (word > field.w) (total += Math.max(tall, wordPt) * LINE), (word -= field.w), (tall = 0);
+    x += word;
+    tall = Math.max(tall, wordPt);
+    word = wordPt = 0;
+  };
+  runs.forEach((r, i) => {
+    for (const bit of r.text.split(/(\s+)/)) {
+      if (!bit) continue;
+      const w = textWidthMm(bit, sizes[i], r.s.font, r.s.b);
+      if (/^\s/.test(bit)) place(), (x += w);
+      else (word += w), (wordPt = Math.max(wordPt, sizes[i]));
+    }
+  });
+  place();
+  return total + tall * LINE > field.h + 0.01;
+}
+
 // Réduit légèrement la police si le texte dépasse ; signale un dépassement s'il ne tient toujours pas.
-export function fit(text, field, settings) {
-  let size = field.size || settings.fontSize;
-  const min = Math.min(size, settings.minFontSize);
+export function fit(runs, field, settings) {
+  const at = (cut) => runs.map((r) => Math.max(Math.min(r.s.size, settings.minFontSize), r.s.size - cut));
   // Champ sur plusieurs lignes : capacité = largeur × nombre de lignes qui tiennent dans la hauteur.
   const room = (pt) => (field.wrap ? field.w * Math.max(1, Math.floor(field.h / (pt * 0.3528 * 1.15))) * 0.9 : field.w);
-  const width = (pt) => textWidthMm(text, pt, settings.fontFamily, settings.bold);
-  while (size > min && width(size) > room(size)) size = Math.max(min, size - 0.25);
-  return { size, overflow: width(size) > room(size) + 0.05 };
+  const over = (sizes, slack = 0) => field.wrap && runs.length > 1 ? mixedOver(runs, sizes, field) : runs.reduce((w, r, i) => w + textWidthMm(r.text, sizes[i], r.s.font, r.s.b), 0) > room(Math.max(...sizes)) + slack;
+  const most = Math.max(0, ...runs.map((r) => r.s.size - settings.minFontSize));
+  let cut = 0;
+  while (cut < most && over(at(cut))) cut = Math.min(most, cut + 0.25);
+  const sizes = at(cut);
+  return { sizes, overflow: over(sizes, 0.05) };
 }
 
 // Valeur d'un champ texte. Un champ « partie de date » (from + part) n'imprime que le jour, le mois ou l'année.
@@ -47,12 +96,19 @@ export const medText = (m) =>
 
 // Découpe une ordonnance en formulaires (7 lignes de médicaments par formulaire par défaut).
 export function splitPages(doc, layout) {
-  const meds = (doc.meds || []).map((m) => ({ text: medText(m), ns: !!m.ns })).filter((m) => m.text);
+  const meds = (doc.meds || []).map((m) => ({
+      text: medText(m),
+      ns: !!m.ns,
+      align: m.styles?.line?.a,
+      parts: MED_PARTS.map(([key]) => ({ key, text: (m[key] || '').trim(), style: m.styles?.[key] })).filter((p) => p.text),
+    })).filter((m) => m.text);
   const per = medsPerPage(layout);
   const pages = [];
-  for (let i = 0; i < Math.max(meds.length, 1); i += per) pages.push({ values: doc.values || {}, meds: meds.slice(i, i + per) });
+  for (let i = 0; i < Math.max(meds.length, 1); i += per) pages.push({ values: doc.values || {}, styles: doc.styles, meds: meds.slice(i, i + per) });
   return { pages, count: meds.length, per };
 }
+
+const css = (s) => ({ fontFamily: s.font, fontWeight: s.b ? '700' : '400', textDecoration: s.u ? 'underline' : 'none' });
 
 // opts: { scan, scanOpacity, guides, sample, onField(el, field) }
 export function renderPage(layout, settings, page, opts = {}) {
@@ -74,16 +130,23 @@ export function renderPage(layout, settings, page, opts = {}) {
   for (const f of layout.fields) {
     if (f.on === false) continue;
     let text = '';
-    if (f.kind === 'med') text = page.meds[medSlots.indexOf(f)]?.text || '';
+    const med = f.kind === 'med' ? page.meds[medSlots.indexOf(f)] : null;
+    if (f.kind === 'med') text = med?.text || '';
     else if (f.kind === 'ns') text = page.meds[nsSlots.indexOf(f)]?.ns ? 'X' : '';
     else text = fieldValue(f, page.values);
     let sample = false;
     if (!text && opts.sample) {
-      text = f.kind === 'ns' ? 'X' : f.label;
+      text = f.kind === 'ns' ? 'X' : t(f.label);
       sample = true;
     }
     const rtl = f.kind !== 'ns' && isRtl(text);
-    const r = f.kind === 'ns' ? { size: f.size || settings.fontSize, overflow: false } : fit(text, f, settings);
+    const runs = runsOf(f, text, med, settings, page.styles);
+    const r = f.kind === 'ns' ? { sizes: [f.size || settings.fontSize], overflow: false } : fit(runs, f, settings);
+    const mixed = runs.length > 1;
+    // Position choisie par le médecin ; sinon celle de la case (un texte arabe part alors du bord droit).
+    const key = f.from || f.id;
+    const chosen = f.kind === 'med' ? med?.align || settings.styles?.['med.line']?.a : f.kind === 'text' && !f.from ? page.styles?.[key]?.a || settings.styles?.[key]?.a : null;
+    const side = chosen || (f.align === 'center' ? 'center' : (f.align === 'right') !== rtl ? 'right' : 'left');
     if (r.overflow && !sample) overflows.push(f);
     const box = h(
       'div',
@@ -95,12 +158,16 @@ export function renderPage(layout, settings, page, opts = {}) {
           top: f.y + dy + 'mm',
           width: f.w + 'mm',
           height: f.h + 'mm',
-          fontSize: r.size + 'pt',
+          // Styles mélangés : la plus petite taille, sinon chaque ligne prendrait la hauteur du plus grand texte.
+          fontSize: Math.min(...r.sizes) + 'pt',
+          ...(f.kind === 'ns' || mixed ? null : css(runs[0].s)),
           // Texte arabe : il part du bord droit de la case et s'écrit de droite à gauche.
-          justifyContent: f.align === 'center' ? 'center' : (f.align === 'right') !== rtl ? 'flex-end' : 'flex-start',
+          justifyContent: { left: 'flex-start', center: 'center', right: 'flex-end' }[side],
         },
       },
-      h('span', { dir: rtl ? 'rtl' : 'ltr', style: f.wrap ? { width: '100%', textAlign: f.align === 'center' ? 'center' : (f.align === 'right') !== rtl ? 'right' : 'left' } : null }, text)
+      h('span', { dir: rtl ? 'rtl' : 'ltr', style: f.wrap ? { width: '100%', textAlign: side } : null },
+        // Texte du médecin tel quel : jamais traduit ni remplacé par une icône.
+        mixed ? runs.map((x, i) => h('span', { style: { ...css(x.s), fontSize: r.sizes[i] + 'pt' } }, document.createTextNode(x.text))) : document.createTextNode(text))
     );
     if (opts.guides) box.append(h('i', { class: 'guide-label' }, f.label));
     opts.onField?.(box, f);

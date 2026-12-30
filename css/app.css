@@ -578,3 +578,53 @@ main > * { animation: rise var(--t-slow) var(--ease-out); }
 
 .note.access { max-width: 1160px; margin: 14px auto 0; width: calc(100% - 24px); font-weight: 600; }
 .note.access[hidden] { display: none; }
+
+/* ---------- Barre de mise en forme ---------- */
+.stylebar { display: flex; align-items: center; gap: 12px; }
+.ed-head .stylebar { flex: 1 0 100%; }
+.sb-name { font-weight: 650; font-size: 0.9rem; color: var(--ink-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stylebar:not(.on) .sb-name { color: var(--muted); font-weight: 500; }
+.sb-tools { display: flex; align-items: center; gap: 6px; }
+.sb-btn { font: inherit; font-size: 0.95rem; min-width: 38px; height: 38px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--card); color: var(--ink-2); cursor: pointer; }
+.sb-btn[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.sb-btn:disabled, .sb-font:disabled { opacity: 0.45; cursor: default; }
+.sb-b { font-weight: 800; }
+.sb-u { text-decoration: underline; text-underline-offset: 3px; }
+.sb-reset { font-size: 0.86rem; padding: 0 10px; }
+.stylebar .sb-font { width: 160px; min-height: 38px; height: 38px; padding-top: 0; padding-bottom: 0; }
+.sb-sizes, .sb-aligns { display: flex; align-items: center; }
+.sb-aligns .sb-btn { border-radius: 0; margin-left: -1px; display: inline-grid; place-items: center; }
+.sb-aligns .sb-btn:first-child { border-radius: 10px 0 0 10px; margin-left: 0; }
+.sb-aligns .sb-btn:last-child { border-radius: 0 10px 10px 0; }
+.sb-aligns .i { width: 18px; height: 18px; }
+.sb-size { min-width: 30px; text-align: center; font-weight: 650; font-variant-numeric: tabular-nums; }
+.settings .stylebar .sb-name { display: none; }
+.settings .sb-tools { width: 100%; }
+.settings .sb-tools { flex-wrap: wrap; }
+.settings .sb-reset { margin-left: auto; }
+.sb-tools .sb-reset { order: 1; }
+.settings .stylebar .sb-font, .settings .sb-sizes { order: 2; }
+.settings .stylebar { width: 100%; min-width: 0; }
+.settings .stylebar .sb-font { flex: 1 0 170px; width: auto; min-width: 0; }
+.settings .sb-tools .sb-btn { min-width: 34px; padding: 0 6px; }
+.looks { margin: 10px 0 0; }
+@media (min-width: 1001px) { .ed-form ~ .ed-preview .preview-sticky { top: 188px; } }
+/* Tablette et téléphone : la barre flotte au-dessus du clavier, seulement quand une case est choisie. */
+@media (max-width: 1000px) {
+  .ed-head .stylebar { display: none; }
+  .ed-head .stylebar.on { display: flex; flex-direction: column; align-items: stretch; gap: 6px; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--keyboard, 0px) + 8px); width: min(460px, calc(100vw - 16px)); z-index: 30; padding: 8px 10px; background: var(--card); border: 1px solid var(--line-2); border-radius: 14px; box-shadow: var(--shadow-2); }
+  .ed-head .sb-name { font-size: 0.8rem; }
+  .ed-head .stylebar .sb-font { flex: 1; width: auto; min-width: 0; }
+  .editor { padding-bottom: 110px; }
+}
+@media (min-width: 641px) and (max-width: 1000px) { .ed-head .stylebar.on { width: min(620px, calc(100vw - 16px)); } }
+/* Téléphone : deux rangées basses, sans le nom de la case (elle est déjà entourée). */
+@media (max-width: 640px) {
+  .ed-head .sb-name { display: none; }
+  .ed-head .sb-tools { flex-wrap: wrap; }
+  .ed-head .sb-reset { margin-left: auto; }
+  .ed-head .stylebar .sb-font, .ed-head .sb-sizes { order: 2; }
+  .ed-head .stylebar .sb-font { flex: 1 0 170px; }
+  .stylebar .sb-btn, .stylebar .sb-font { height: 36px; min-height: 36px; }
+  .sb-size { min-width: 26px; }
+}

@@ -3,8 +3,9 @@ import { h, today, dateMask, toast, confirmBox, promptBox, dialog, suggest } fro
 import { searchPatients, entryDate, patientFor, importantNotes } from './patients.js';
 import { t } from './i18n.js';
 import * as store from './store.js';
-import { renderPage, scaled, splitPages, printPages, medText } from './form.js';
+import { renderPage, scaled, splitPages, printPages, medText, isRtl } from './form.js';
 import { autocomplete, drugLabel, bgBadge } from './drugs.js';
+import { styleBar, styleTargets, resolveStyle } from './style.js';
 import { PATIENT_FIELDS, QUICK_FIELDS } from './defaults.js';
 
 export const emptyMed = () => ({ drug: '', dose: '', freq: '', duration: '', ns: false, bg: '' });
@@ -105,6 +106,57 @@ export function createEditor(opts) {
   }
   const touch = () => ((dirty = true), refresh(), paintAlert());
 
+  // ----- Mise en forme : la barre agit sur la case où se trouve le curseur -----
+  const bar = styleBar({ hint: 'Cliquez dans une case pour la mettre en forme' });
+  const looks = styleTargets(store.layout());
+  // owner() : l'objet qui porte les styles (l'ordonnance, ou la ligne de médicament) ; name : sa clé dans cet objet.
+  function styled(input, key, owner, name) {
+    const read = (n) => owner.styles?.[n] || null;
+    const own = () => read(name);
+    const write = (n, s) => {
+      const all = { ...owner.styles };
+      if (s) all[n] = s;
+      else delete all[n];
+      if (Object.keys(all).length) owner.styles = all;
+      else delete owner.styles;
+      paint();
+      touch();
+    };
+    const paint = () => {
+      const s = own() || {};
+      input.style.fontWeight = s.b == null ? '' : s.b ? '700' : '400';
+      input.style.textDecoration = s.u ? 'underline' : '';
+      input.style.fontFamily = s.font || '';
+      input.style.textAlign = s.a || '';
+    };
+    const look = looks.find((x) => x.key === key);
+    if (!look) return;
+    input.classList.add('can-style');
+    input.addEventListener('focus', () =>
+      bar.show({
+        label: look.label,
+        base: {
+          ...resolveStyle(store.settings(), key, null, look.size),
+          // Position de départ : celle des Réglages, sinon celle de la case (texte arabe : bord opposé).
+          get a() {
+            const set = store.settings().styles?.[look.line ? 'med.line' : key]?.a;
+            const rtl = isRtl(look.line ? medText(owner) : input.value);
+            return !look.align || set || look.align === 'center' ? look.align && (set || 'center') : (look.align === 'right') !== rtl ? 'right' : 'left';
+          },
+        },
+        line: look.line ? { get: () => read('line'), put: (s) => write('line', s) } : null,
+        get: own,
+        put: (s) => write(name, s),
+      })
+    );
+    // Raccourcis habituels : Ctrl/⌘ + B et Ctrl/⌘ + U.
+    input.addEventListener('keydown', (e) => {
+      const k = { b: 'b', u: 'u' }[e.key.toLowerCase()];
+      if (k && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey) e.preventDefault(), bar.toggle(k);
+    });
+    paint();
+  }
+
   // ----- Champs -----
   const inputs = {};
   function valueInput(f) {
@@ -120,6 +172,7 @@ export function createEditor(opts) {
     });
     inputs[f.id] = input;
     if (f.id === 'birthDate' || f.id === 'date') dateMask(input);
+    styled(input, f.id, doc, f.id);
     let control = input;
     if (f.id === 'patientName' && mode === 'ordonnance') {
       // Patients déjà vus : compléter le nom, la date de naissance et l'assurance.
@@ -191,6 +244,7 @@ export function createEditor(opts) {
           touch();
         },
       });
+      styled(input, 'med.' + key, m, key);
       return input;
     };
     const drug = text('drug', 'Médicament', 'm-drug');
@@ -253,6 +307,7 @@ export function createEditor(opts) {
   }
 
   function renderMeds() {
+    bar.show(null);
     medRows.replaceChildren(...doc.meds.map(medRow));
   }
 
@@ -465,6 +520,9 @@ export function createEditor(opts) {
       h('div', { class: 'ed-preview' }, h('div', { class: 'preview-sticky' }, pageTabs, previewHost, warnings, h('p', { class: 'hint' }, 'Aperçu : le fond du formulaire n’est pas imprimé, seul le texte l’est.')))
     )
   );
+  header.append(bar.el);
+  // Toucher ailleurs que dans une case ou dans la barre : plus rien à mettre en forme.
+  el.addEventListener('pointerdown', (e) => e.target.closest('.can-style, .stylebar, label') || bar.show(null));
   refresh();
   paintAlert();
   queueMicrotask(() => el.querySelector(mode === 'preset' ? '.card input' : '.patient input')?.focus());

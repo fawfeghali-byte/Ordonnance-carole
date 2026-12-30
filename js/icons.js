@@ -27,6 +27,9 @@ export const ICONS = {
   pill: S('<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7z"/><path d="m8.5 8.5 7 7"/>'),
   shield: S('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>'),
   layers: S('<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>'),
+  'align-left': S('<path d="M4 6h16M4 12h9M4 18h12"/>'),
+  'align-center': S('<path d="M4 6h16M7.5 12h9M6 18h12"/>'),
+  'align-right': S('<path d="M4 6h16M11 12h9M8 18h12"/>'),
   target: S('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'),
 };
 

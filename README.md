@@ -103,6 +103,13 @@ python3 -m http.server 8000      # then open http://localhost:8000
 Without sync configured, the app runs in local mode: data stays encrypted on that
 one device.
 
+## Styling the text
+
+While writing, click a box: a bar offers bold, underline, left/centre/right, font and size
+(also Ctrl/⌘ + B and U). *Normal* removes the styling. Styles are kept in the ordonnance, its
+renewals and the templates. *Réglages › Mise en forme par case* sets them for every ordonnance.
+On a medication line the position applies to the whole line. Text too big for its box is reduced to fit.
+
 ## Sync across devices, by invitation only
 
 Sync uses a free [Supabase](https://supabase.com) project that stores the encrypted records.

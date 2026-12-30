@@ -64,6 +64,10 @@ Interface in French and English.
 - After printing, the app asks Enregistrer / Ne pas enregistrer / Revenir à l'ordonnance (setting
   Réglages › Imprimante › « Après l'impression », `afterPrint: 'ask' | 'save'`). Nothing is saved before
   that answer; Edit + « Ne pas enregistrer » keeps the old version.
+- Per-box styling (`js/style.js`): bold, underline, font, size, left/centre/right. Order: the ordonnance or
+  template (`doc.styles[fieldId]`, `med.styles[drug|dose|freq|duration]`, `med.styles.line.a` for the position
+  of a whole medication line), then `settings.styles`, then the general settings. All text stays bold by
+  default (user's choice, for the carbon copies). An unstyled ordonnance must print exactly as before.
 - Patient notes: dated records of type `note` matched to a patient by normalised name + date of
   birth (`js/patients.js`), shown in the patient folder; notes marked important also show as a
   banner while writing an ordonnance for that patient. Never printed; in backups only with patient data.

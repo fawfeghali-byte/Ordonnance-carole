@@ -7,6 +7,7 @@ import { renderPage, scaled, printPages, splitPages, medText } from './form.js';
 import { patients, searchPatients, patientValues, entryDate, docOf, notesFor, noteKeyOf } from './patients.js';
 import { info as drugInfo, search as drugSearch, bgBadge } from './drugs.js';
 import { emptyDoc, emptyMed, docFromPreset, folderSelect } from './editor.js';
+import { styleBar, styleTargets, resolveStyle } from './style.js';
 import { DEFAULT_LAYOUT, FORM_LAYOUT, PRINT_POSITIONS, REF_OFFSET, FONT_CHOICES } from './defaults.js';
 
 const busy = async (btn, fn) => {
@@ -693,6 +694,7 @@ export function drugsView() {
 // ======================= Réglages =======================
 export function settingsView(nav) {
   const root = h('div', { class: 'view narrow settings' });
+  let styleKey = 'med.drug';
   const paint = () => {
     const s = store.settings();
     const set = (patch) => store.saveSettings(patch).then(paint);
@@ -706,6 +708,33 @@ export function settingsView(nav) {
     // Une ligne de réglage : nom à gauche, contrôle à droite, tous alignés sur la même colonne.
     const setting = (label, control) => h('label', { class: 'setting' }, h('span', null, label), control);
     const toggle = (checked, onchange) => h('input', { type: 'checkbox', class: 'switch', checked, onchange });
+    // Mise en forme permanente d'une case.
+    const targets = styleTargets(store.layout());
+    const look = targets.find((x) => x.key === styleKey) || targets[0];
+    const saved = (key) => ({
+      get: () => store.settings().styles?.[key] || null,
+      put: (v) => {
+        const styles = { ...store.settings().styles };
+        if (v) styles[key] = v;
+        else delete styles[key];
+        store.saveSettings({ styles }).then(paintLooks);
+        paintLooks();
+      },
+    });
+    const bar = styleBar();
+    bar.show({
+      label: look.label,
+      base: { ...resolveStyle({ ...s, styles: null }, look.key, null, look.size), a: look.align },
+      ...saved(look.key),
+      line: look.line ? saved('med.line') : null,
+    });
+    const lookSel = h('select', { class: 'input', onchange: () => ((styleKey = lookSel.value), paint()) }, targets.map((x) => h('option', { value: x.key, selected: x.key === look.key }, x.label)));
+    const looksInfo = h('p', { class: 'hint looks' });
+    const paintLooks = () => {
+      const names = [...targets, { key: 'med.line', label: 'Position des lignes de médicaments' }].filter((x) => store.settings().styles?.[x.key]).map((x) => t(x.label));
+      looksInfo.textContent = names.length ? t('Cases modifiées :') + ' ' + names.join(', ') : t('Aucune case modifiée : tout suit la police, la taille et le gras choisis plus haut.');
+    };
+    paintLooks();
     const includeHistory = toggle(false, null);
     const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => {
       const f = file.files[0];
@@ -734,6 +763,13 @@ export function settingsView(nav) {
         setting('Taille minimale si le texte est long (pt)', numInput('minFontSize', 5, 14, 0.5)),
         setting('Texte en gras (plus lisible sur les copies rose et jaune)', toggle(!!s.bold, (e) => set({ bold: e.target.checked }))),
         h('div', { class: 'note info' }, 'Dans la fenêtre d’impression du navigateur : Marges « Aucune », Échelle « 100 % », et décochez « En-têtes et pieds de page ». À régler une seule fois.')
+      ),
+      h('section', { class: 'card' },
+        h('h2', null, 'Mise en forme par case'),
+        h('p', { class: 'hint' }, 'S’applique à toutes les ordonnances. Pour une seule ordonnance ou un modèle, utilisez la barre pendant la saisie.'),
+        setting('Case', lookSel),
+        h('div', { class: 'setting' }, h('span', null, 'Style'), bar.el),
+        looksInfo
       ),
       h('section', { class: 'card' }, h('h2', null, 'Historique'), setting('Afficher les ordonnances récentes', toggle(s.showRecent !== false, (e) => set({ showRecent: e.target.checked })))),
       h('section', { class: 'card' }, h('h2', null, 'Calibration du formulaire'), h('p', { class: 'hint' }, 'Dimensions de la page, scan de fond, position de chaque champ et test d’alignement.'), h('button', { type: 'button', class: 'btn primary big', onclick: () => nav.go('calibration') }, 'Ouvrir la calibration')),
