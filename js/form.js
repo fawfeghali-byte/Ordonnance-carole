@@ -128,7 +128,7 @@ export function renderPage(layout, settings, page, opts = {}) {
   const medSlots = slots(layout, 'med');
   const nsSlots = slots(layout, 'ns');
   for (const f of layout.fields) {
-    if (f.on === false) continue;
+    if (f.on === false || (f.legacy && opts.sample)) continue;
     let text = '';
     const med = f.kind === 'med' ? page.meds[medSlots.indexOf(f)] : null;
     if (f.kind === 'med') text = med?.text || '';

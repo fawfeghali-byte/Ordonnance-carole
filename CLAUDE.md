@@ -68,6 +68,10 @@ Interface in French and English.
   the secretary prints from another computer signed in to the same account. Such entries are listed in
   « À imprimer » on top of the history, with a count on the tab. `reprint` syncs before printing (latest
   version, already printed elsewhere?) and asks whether it printed. Visible pages sync every 20 s for this.
+- « Durée d'arrêt de travail » and « Durée estimée du traitement » (`DURATIONS` in `js/defaults.js`): two lines each,
+  a word in the 1st box, 2nd box always empty, then day/month/year (user's choice). The former single free text
+  (`legacy` fields) still prints for old records; saved calibrations get the new boxes through `withDurations`.
+  Dates are never stored in a template nor carried over by Renew. Print positions are estimated, not yet measured.
 - Per-box styling (`js/style.js`): bold, underline, font, size, left/centre/right. Order: the ordonnance or
   template (`doc.styles[fieldId]`, `med.styles[drug|dose|freq|duration]`, `med.styles.line.a` for the position
   of a whole medication line), then `settings.styles`, then the general settings. All text stays bold by

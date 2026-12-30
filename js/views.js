@@ -8,7 +8,7 @@ import { patients, searchPatients, patientValues, entryDate, docOf, notesFor, no
 import { info as drugInfo, search as drugSearch, bgBadge } from './drugs.js';
 import { emptyDoc, emptyMed, docFromPreset, folderSelect } from './editor.js';
 import { styleBar, styleTargets, resolveStyle } from './style.js';
-import { DEFAULT_LAYOUT, FORM_LAYOUT, PRINT_POSITIONS, REF_OFFSET, FONT_CHOICES } from './defaults.js';
+import { DEFAULT_LAYOUT, FORM_LAYOUT, PRINT_POSITIONS, REF_OFFSET, FONT_CHOICES, DURATIONS, DURATION_DATES } from './defaults.js';
 
 const busy = async (btn, fn) => {
   const label = [...btn.childNodes];
@@ -354,7 +354,10 @@ export function historyView(nav) {
 
   const openEditor = (r, renew) => {
     const doc = structuredClone(docOf(r));
-    if (renew) doc.values.date = today();
+    if (renew) {
+      doc.values.date = today();
+      for (const k of DURATION_DATES) delete doc.values[k]; // dates de l'ancienne période : à ressaisir
+    }
     doc.split = true;
     doc.meds = [...(doc.meds || []).filter((m) => medText(m)), emptyMed()];
     const who = r.data.patient || 'sans nom';
@@ -611,7 +614,7 @@ export function historyView(nav) {
     };
     show();
     const v = docOf(r).values;
-    const fields = layout.fields.filter((f) => f.kind === 'text' && !f.from && !['patientName', 'birthDate', 'date'].includes(f.id) && (v[f.id] || '').trim());
+    const fields = layout.fields.filter((f) => f.kind === 'text' && !f.from && !f.group && !['patientName', 'birthDate', 'date'].includes(f.id) && (v[f.id] || '').trim());
     const meds = medsOf(r);
     return [
       bar([['Historique', () => go(null)], [p.name || t('(sans nom)'), () => go(p.key)], [fileName(r), null]], {
@@ -636,6 +639,10 @@ export function historyView(nav) {
               v.birthDate ? [h('dt', null, 'Date de naissance'), h('dd', null, v.birthDate)] : null,
               v.date ? [h('dt', null, 'Date'), h('dd', null, v.date)] : null,
               fields.map((f) => [h('dt', null, f.label), h('dd', { dir: 'auto' }, v[f.id])]),
+              DURATIONS.map((d) => {
+                const lines = [1, 2].map((n) => [v[d.id + n], v[`${d.id}${n}d`]].filter(Boolean).join(' ')).filter(Boolean);
+                return lines.length ? [h('dt', null, d.label), h('dd', { dir: 'auto' }, lines.join(' '))] : null;
+              }),
             ])
           ),
           h(
@@ -953,7 +960,7 @@ export function calibrationView(nav) {
       try { await store.put('scan', { image: await readScan(scanFile.files[0]) }, 'scan'); toast('Scan enregistré.'); paintPreview(); paintPanel(); } catch (e) { toast(e.message, 'error'); }
     } });
     const f = field();
-    const sel = h('select', { class: 'input', onchange: () => ((selected = sel.value || null), paintPreview(), paintPanel()) }, h('option', { value: '' }, 'Choisir ou cliquer un champ'), layout.fields.map((x) => h('option', { value: x.id, selected: x.id === selected }, x.label + (x.on === false ? ' (masqué)' : ''))));
+    const sel = h('select', { class: 'input', onchange: () => ((selected = sel.value || null), paintPreview(), paintPanel()) }, h('option', { value: '' }, 'Choisir ou cliquer un champ'), layout.fields.filter((x) => !x.legacy).map((x) => h('option', { value: x.id, selected: x.id === selected }, x.label + (x.on === false ? ' (masqué)' : ''))));
 
     panel.replaceChildren(
       h('section', { class: 'card' }, h('h3', null, '1. Dimensions du formulaire (mm)'), h('p', { class: 'hint' }, 'Mesurez le formulaire à la règle, bord à bord.'), h('div', { class: 'grid two' }, num(layout.page, 'w', { label: 'Largeur', min: 50, step: 1 }), num(layout.page, 'h', { label: 'Hauteur', min: 50, step: 1 }))),

@@ -27,7 +27,7 @@ export function styleTargets(layout) {
   const seen = new Set();
   for (const f of layout.fields) {
     const key = f.from || f.id;
-    if (f.kind !== 'text' || f.on === false || seen.has(key)) continue;
+    if (f.kind !== 'text' || f.on === false || f.legacy || seen.has(key)) continue;
     seen.add(key);
     out.push({ key, label: f.from ? f.fromLabel || f.label : f.label, size: f.size || 0, align: f.from ? null : f.align || 'left' }); // date : trois petites cases, pas de position
   }

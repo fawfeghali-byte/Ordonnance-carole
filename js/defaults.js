@@ -10,14 +10,36 @@ const dateParts = (from, fromLabel, xs, y, w) =>
     f(`${from}-${i}`, `${fromLabel} – ${p}`, xs[i], y, w, { from, fromLabel, part: i, align: 'center', h: 5 })
   );
 
+// Durées (arrêt de travail, traitement) : deux lignes de cinq cases sur le formulaire.
+// 1re case : un mot (« de », « à »…) ; 2e : toujours vide ; puis jour, mois, année.
+// Dans une ordonnance : values.workStop1 = le mot, values.workStop1d = la date ; de même pour la ligne 2.
+export const DURATIONS = [
+  { id: 'workStop', label: "Durée d'arrêt de travail", short: 'Arrêt de travail' },
+  { id: 'treatmentDuration', label: 'Durée estimée du traitement', short: 'Durée du traitement' },
+];
+export const DURATION_DATES = DURATIONS.flatMap((d) => [d.id + '1d', d.id + '2d']);
+const durationFields = (id, word, days) => {
+  const { short } = DURATIONS.find((d) => d.id === id);
+  return [46.7, 51.9].flatMap((y, i) => {
+    const n = i + 1;
+    return [
+      f(id + n, `${short}, mot ${n}`, word[0], y, word[1], { h: 5, align: 'center', group: id }),
+      ...dateParts(`${id}${n}d`, `${short}, date ${n}`, days.map((d) => d[0]), y, 0).map((p, k) => ({ ...p, w: days[k][1], group: id })),
+    ];
+  });
+};
+
 const fields = [
   f('patientName', 'Nom et prénom du patient', 78.5, 29.5, 44.5, { h: 5.0 }), // s'arrête avant le libellé arabe
   ...dateParts('birthDate', 'Date de naissance', [87.0, 98.0, 107.5], 35.5, 10.0),
   f('insurance', "L'assurance", 10.5, 43.0, 43.0, { h: 5.0 }),
   ...dateParts('date', 'Date', [21.5, 28.5, 35.5], 52.0, 7.0),
   f('diseaseCode', 'Code de la maladie', 10.5, 60.5, 43.0, { h: 5.0 }),
-  f('workStop', "Durée d'arrêt de travail", 56.5, 46.5, 43.0, { h: 5.0 }),
-  f('treatmentDuration', 'Durée estimée du traitement', 102.0, 46.5, 41.0, { h: 5.0 }),
+  ...durationFields('workStop', [55.5, 10.0], [[73.6, 7.5], [81.7, 7.9], [90.1, 10.0]]),
+  ...durationFields('treatmentDuration', [100.7, 8.5], [[117.2, 7.1], [124.9, 6.9], [133.5, 10.0]]),
+  // Anciennes ordonnances : ces durées étaient un seul texte libre, encore imprimé tel quel.
+  f('workStop', "Durée d'arrêt de travail (ancien texte)", 56.5, 46.5, 43.0, { h: 5.0, legacy: true }),
+  f('treatmentDuration', 'Durée estimée du traitement (ancien texte)', 102.0, 46.5, 41.0, { h: 5.0, legacy: true }),
   f('actNature', "Nature de l'acte médical", 67.0, 57.5, 25.0, { h: 5.0 }),
   f('consultFee', 'Frais de consultation', 67.0, 63.0, 25.0, { h: 5.0 }),
   f('transportFee', 'Frais de transport', 67.0, 68.0, 25.0, { h: 5.0 }),
@@ -55,6 +77,23 @@ export const PRINT_POSITIONS = {
   diseaseCode: [14, 60.5],
   workStop: [56.5, 48],
   treatmentDuration: [98, 46.5],
+  // Lignes des durées : estimées d'après les cases voisines mesurées (pas encore vérifiées sur papier).
+  workStop1: [55.5, 48],
+  'workStop1d-0': [72.1, 48],
+  'workStop1d-1': [79.2, 48],
+  'workStop1d-2': [87.1, 48],
+  workStop2: [55.5, 53],
+  'workStop2d-0': [72.1, 53],
+  'workStop2d-1': [79.2, 53],
+  'workStop2d-2': [87.1, 53],
+  treatmentDuration1: [97.2, 48],
+  'treatmentDuration1d-0': [114.2, 48],
+  'treatmentDuration1d-1': [121.9, 48],
+  'treatmentDuration1d-2': [130.5, 48],
+  treatmentDuration2: [97.2, 53],
+  'treatmentDuration2d-0': [114.2, 53],
+  'treatmentDuration2d-1': [121.9, 53],
+  'treatmentDuration2d-2': [130.5, 53],
   actNature: [67, 57.5],
   consultFee: [67, 62],
   transportFee: [67, 66.5],
@@ -87,6 +126,21 @@ export const DEFAULT_LAYOUT = {
   fields: fields.map((fd) => (PRINT_POSITIONS[fd.id] ? { ...fd, x: PRINT_POSITIONS[fd.id][0], y: PRINT_POSITIONS[fd.id][1] } : { ...fd })),
 };
 
+// Calibration enregistrée avant les lignes de durées : on les ajoute, déplacées comme l'ancienne case si elle l'avait été.
+export function withDurations(layout) {
+  if (layout.fields.some((x) => x.id === 'workStop1')) return layout;
+  layout.fields = layout.fields.flatMap((old) => {
+    if (!DURATIONS.some((d) => d.id === old.id)) return [old];
+    const [rx, ry] = PRINT_POSITIONS[old.id];
+    const move = (v, d) => Math.round((v + d) * 10) / 10;
+    const added = DEFAULT_LAYOUT.fields
+      .filter((x) => x.group === old.id)
+      .map((x) => ({ ...x, x: move(x.x, old.x - rx), y: move(x.y, old.y - ry), size: old.size || 0, on: old.on !== false }));
+    return [...added, { ...old, legacy: true, label: fields.find((x) => x.id === old.id).label }];
+  });
+  return layout;
+}
+
 export const DEFAULT_SETTINGS = {
   printerType: 'impact', // 'impact' (matricielle) ou 'inkjet' (jet d'encre / laser)
   copies: 3, // pour jet d'encre / laser : un passage par feuillet
@@ -101,7 +155,7 @@ export const DEFAULT_SETTINGS = {
 };
 
 // Champs propres au patient : jamais enregistrés dans un modèle depuis une ordonnance en cours.
-export const PATIENT_FIELDS = ['patientName', 'birthDate', 'date'];
+export const PATIENT_FIELDS = ['patientName', 'birthDate', 'date', ...DURATION_DATES];
 export const QUICK_FIELDS = ['patientName', 'birthDate', 'insurance', 'date'];
 
 export const FONT_CHOICES = [

@@ -1,6 +1,6 @@
 // Stockage local chiffré (IndexedDB) + synchronisation chiffrée de bout en bout (Supabase, facultatif).
 import { deriveKeys, importKey, exportKey, encryptJSON, decryptJSON } from './crypto.js';
-import { DEFAULT_LAYOUT, FORM_LAYOUT, DEFAULT_SETTINGS, DEFAULT_SCAN } from './defaults.js';
+import { DEFAULT_LAYOUT, FORM_LAYOUT, DEFAULT_SETTINGS, DEFAULT_SCAN, withDurations } from './defaults.js';
 
 const DB_NAME = 'ordonnance-app';
 const SESSION_KEY = 'ordonnance-unlock';
@@ -368,7 +368,7 @@ export async function dedupeMyDrugs() {
 
 export const settings = () => ({ ...DEFAULT_SETTINGS, ...(get('settings')?.data || {}) });
 export const saveSettings = (patch) => put('settings', { ...settings(), ...patch }, 'settings');
-export const layout = () => structuredClone(get('layout')?.data || DEFAULT_LAYOUT);
+export const layout = () => withDurations(structuredClone(get('layout')?.data || DEFAULT_LAYOUT));
 // Pour l'affichage (aperçu, historique, vignettes) : les champs à leur place sur le formulaire dessiné,
 // sans les décalages de calibration, qui ne servent qu'à l'impression et à l'écran de calibration.
 // Taille, police, champs ajoutés ou masqués restent ceux de la calibration.

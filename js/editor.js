@@ -6,7 +6,7 @@ import * as store from './store.js';
 import { renderPage, scaled, splitPages, printPages, medText, isRtl } from './form.js';
 import { autocomplete, drugLabel, bgBadge } from './drugs.js';
 import { styleBar, styleTargets, resolveStyle } from './style.js';
-import { PATIENT_FIELDS, QUICK_FIELDS } from './defaults.js';
+import { PATIENT_FIELDS, QUICK_FIELDS, DURATIONS, DURATION_DATES } from './defaults.js';
 
 export const emptyMed = () => ({ drug: '', dose: '', freq: '', duration: '', ns: false, bg: '' });
 export const emptyDoc = () => ({ values: {}, meds: [emptyMed()], split: false });
@@ -159,20 +159,35 @@ export function createEditor(opts) {
 
   // ----- Champs -----
   const inputs = {};
-  function valueInput(f) {
+  const isDate = (id) => id === 'birthDate' || id === 'date' || DURATION_DATES.includes(id);
+  function textInput(f, extra) {
     const input = h('input', {
       class: 'input',
       type: 'text',
       dir: 'auto',
       value: doc.values[f.id] || '',
       autocomplete: 'off',
-      placeholder: f.id === 'birthDate' || f.id === 'date' ? 'jj/mm/aaaa' : '',
-      inputMode: f.id === 'birthDate' || f.id === 'date' ? 'numeric' : undefined,
+      placeholder: isDate(f.id) ? 'jj/mm/aaaa' : '',
+      inputMode: isDate(f.id) ? 'numeric' : undefined,
       oninput: () => ((doc.values[f.id] = input.value), touch()),
+      ...extra,
     });
     inputs[f.id] = input;
-    if (f.id === 'birthDate' || f.id === 'date') dateMask(input);
+    if (isDate(f.id)) dateMask(input);
     styled(input, f.id, doc, f.id);
+    return input;
+  }
+  // Une durée : deux lignes « mot + date », comme les cases du formulaire. Dans un modèle : les mots seulement.
+  function durationInput(d, fields) {
+    const row = (n) => {
+      const word = fields.find((f) => f.id === d.id + n);
+      const date = mode !== 'preset' && fields.find((f) => f.id === `${d.id}${n}d`);
+      return h('div', { class: 'dur-row' }, word && textInput(word, { placeholder: n === 1 ? 'ex. de' : 'ex. à', 'aria-label': word.label }), date && textInput(date, { 'aria-label': date.label }));
+    };
+    return h('div', { class: 'field duration', role: 'group', 'aria-label': d.label }, h('span', null, d.label), row(1), row(2));
+  }
+  function valueInput(f) {
+    const input = textInput(f);
     let control = input;
     if (f.id === 'patientName' && mode === 'ordonnance') {
       // Patients déjà vus : compléter le nom, la date de naissance et l'assurance.
@@ -205,16 +220,19 @@ export function createEditor(opts) {
     const seen = new Set();
     const fields = store
       .layout()
-      .fields.filter((f) => f.kind === 'text' && f.on !== false)
-      .map((f) => ({ id: f.from || f.id, label: f.from ? f.fromLabel || f.label : f.label }))
+      .fields.filter((f) => f.kind === 'text' && f.on !== false && (!f.legacy || doc.values[f.id])) // ancien texte : seulement s'il y en a un
+      .map((f) => ({ id: f.from || f.id, group: f.group, label: f.from ? f.fromLabel || f.label : f.label }))
       .filter((f) => !seen.has(f.id) && seen.add(f.id));
+    // Champs simples, et une seule saisie par durée, à la place de sa première case.
+    const controls = (list) =>
+      list.flatMap((f) => (!f.group ? [valueInput(f)] : list.find((x) => x.group === f.group) === f ? [durationInput(DURATIONS.find((d) => d.id === f.group), list)] : []));
     if (mode === 'preset')
-      return h('section', { class: 'card' }, h('h3', null, 'Champs pré-remplis'), h('p', { class: 'hint' }, 'Laissez vide ce qui change à chaque patient. La date du jour est ajoutée automatiquement.'), h('div', { class: 'grid' }, fields.filter((f) => f.id !== 'date').map(valueInput)));
+      return h('section', { class: 'card' }, h('h3', null, 'Champs pré-remplis'), h('p', { class: 'hint' }, 'Laissez vide ce qui change à chaque patient. La date du jour est ajoutée automatiquement.'), h('div', { class: 'grid' }, controls(fields.filter((f) => f.id !== 'date'))));
     const quick = QUICK_FIELDS.map((id) => fields.find((f) => f.id === id)).filter(Boolean);
     const rest = fields.filter((f) => !QUICK_FIELDS.includes(f.id));
     return [
       h('section', { class: 'card patient' }, h('h3', null, 'Patient'), h('div', { class: 'grid' }, quick.map(valueInput)), alertBox),
-      h('details', { class: 'card', open: rest.some((f) => doc.values[f.id]) }, h('summary', null, 'Autres champs (code maladie, arrêt de travail, frais…)'), h('div', { class: 'grid' }, rest.map(valueInput))),
+      h('details', { class: 'card', open: rest.some((f) => doc.values[f.id]) }, h('summary', null, 'Autres champs (code maladie, arrêt de travail, frais…)'), h('div', { class: 'grid' }, controls(rest))),
     ];
   }
 

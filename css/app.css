@@ -643,3 +643,7 @@ main > * { animation: rise var(--t-slow) var(--ease-out); }
 .dname .todo-tag { margin-left: 8px; }
 .tile > .todo-tag { align-self: flex-start; margin-top: 6px; }
 @media (max-width: 640px) { .todo-sub { white-space: normal; } }
+
+/* ---------- Durées : un mot et une date par ligne ---------- */
+.dur-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px; }
+.dur-row > :only-child { grid-column: 1 / -1; }
