@@ -278,7 +278,7 @@ const EN = {
   // Calibration
   'Image illisible. Utilisez un scan au format JPG ou PNG.': 'Unreadable image. Use a JPG or PNG scan.',
   'Scan enregistré.': 'Image saved.',
-  '— Choisir un champ (ou cliquer dessus) —': '— Choose a field (or click it) —',
+  'Choisir ou cliquer un champ': 'Choose or click a field',
   '1. Dimensions du formulaire (mm)': '1. Form size (mm)',
   'Mesurez le formulaire à la règle, bord à bord.': 'Measure the form with a ruler, edge to edge.',
   Largeur: 'Width',

@@ -690,18 +690,21 @@ export function drugsView() {
 
 // ======================= Réglages =======================
 export function settingsView(nav) {
-  const root = h('div', { class: 'view narrow' });
+  const root = h('div', { class: 'view narrow settings' });
   const paint = () => {
     const s = store.settings();
     const set = (patch) => store.saveSettings(patch).then(paint);
     const radio = (value, title, text) =>
       h('label', { class: 'option' + (s.printerType === value ? ' on' : '') }, h('input', { type: 'radio', name: 'ptype', checked: s.printerType === value, onchange: () => set({ printerType: value }) }), h('div', null, h('b', null, title), h('div', { class: 'hint' }, text)));
     const numInput = (key, min, max, step) => {
-      const i = h('input', { class: 'input num', type: 'number', min, max, step, value: s[key], onchange: () => { const v = parseFloat(i.value); if (v >= min && v <= max) set({ [key]: v }); else i.value = s[key]; } });
+      const i = h('input', { class: 'input', type: 'number', inputmode: 'decimal', min, max, step, value: s[key], onchange: () => { const v = parseFloat(i.value); if (v >= min && v <= max) set({ [key]: v }); else i.value = s[key]; } });
       return i;
     };
     const font = h('select', { class: 'input', onchange: () => set({ fontFamily: font.value }) }, FONT_CHOICES.map(([v, l]) => h('option', { value: v, selected: s.fontFamily === v }, l)));
-    const includeHistory = h('input', { type: 'checkbox' });
+    // Une ligne de réglage : nom à gauche, contrôle à droite, tous alignés sur la même colonne.
+    const setting = (label, control) => h('label', { class: 'setting' }, h('span', null, label), control);
+    const toggle = (checked, onchange) => h('input', { type: 'checkbox', class: 'switch', checked, onchange });
+    const includeHistory = toggle(false, null);
     const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => {
       const f = file.files[0];
       if (!f) return;
@@ -722,17 +725,19 @@ export function settingsView(nav) {
         h('h2', null, 'Imprimante'),
         radio('impact', 'Matricielle (à impact)', 'Marque tous les feuillets carbone en un seul passage : une seule impression sur la liasse complète.'),
         radio('inkjet', 'Jet d’encre ou laser', 'N’imprime que la feuille du dessus : séparez les feuillets et imprimez l’ordonnance une fois par feuillet.'),
-        s.printerType === 'inkjet' ? h('label', { class: 'field inline' }, h('span', null, 'Nombre d’exemplaires par ordonnance (blanc, rose, jaune)'), h('select', { class: 'input num', onchange: (e) => set({ copies: +e.target.value }) }, [1, 2, 3].map((n) => h('option', { value: n, selected: s.copies === n }, n)))) : null,
-        h('label', { class: 'field inline' }, h('span', null, 'Après l’impression'), h('select', { class: 'input', style: { width: 'auto' }, onchange: (e) => set({ afterPrint: e.target.value }) }, [['ask', 'Toujours demander s’il faut enregistrer'], ['save', 'Toujours enregistrer dans l’historique']].map(([v, l]) => h('option', { value: v, selected: (s.afterPrint || 'ask') === v }, l)))),
-        h('div', { class: 'grid' }, h('label', { class: 'field' }, h('span', null, 'Police'), font), h('label', { class: 'field' }, h('span', null, 'Taille du texte (pt)'), numInput('fontSize', 7, 14, 0.5)), h('label', { class: 'field' }, h('span', null, 'Taille minimale si le texte est long (pt)'), numInput('minFontSize', 5, 14, 0.5))),
-        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!s.bold, onchange: (e) => set({ bold: e.target.checked }) }), ' Texte en gras (plus lisible sur les copies rose et jaune)'),
+        s.printerType === 'inkjet' ? setting('Nombre d’exemplaires par ordonnance (blanc, rose, jaune)', h('select', { class: 'input', onchange: (e) => set({ copies: +e.target.value }) }, [1, 2, 3].map((n) => h('option', { value: n, selected: s.copies === n }, n)))) : null,
+        setting('Après l’impression', h('select', { class: 'input', onchange: (e) => set({ afterPrint: e.target.value }) }, [['ask', 'Toujours demander s’il faut enregistrer'], ['save', 'Toujours enregistrer dans l’historique']].map(([v, l]) => h('option', { value: v, selected: (s.afterPrint || 'ask') === v }, l)))),
+        setting('Police', font),
+        setting('Taille du texte (pt)', numInput('fontSize', 7, 14, 0.5)),
+        setting('Taille minimale si le texte est long (pt)', numInput('minFontSize', 5, 14, 0.5)),
+        setting('Texte en gras (plus lisible sur les copies rose et jaune)', toggle(!!s.bold, (e) => set({ bold: e.target.checked }))),
         h('div', { class: 'note info' }, 'Dans la fenêtre d’impression du navigateur : Marges « Aucune », Échelle « 100 % », et décochez « En-têtes et pieds de page ». À régler une seule fois.')
       ),
-      h('section', { class: 'card' }, h('h2', null, 'Historique'), h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: s.showRecent !== false, onchange: (e) => set({ showRecent: e.target.checked }) }), ' Afficher les ordonnances récentes')),
+      h('section', { class: 'card' }, h('h2', null, 'Historique'), setting('Afficher les ordonnances récentes', toggle(s.showRecent !== false, (e) => set({ showRecent: e.target.checked })))),
       h('section', { class: 'card' }, h('h2', null, 'Calibration du formulaire'), h('p', { class: 'hint' }, 'Dimensions de la page, scan de fond, position de chaque champ et test d’alignement.'), h('button', { type: 'button', class: 'btn primary big', onclick: () => nav.go('calibration') }, 'Ouvrir la calibration')),
       h('section', { class: 'card' },
         h('h2', null, 'Sécurité'),
-        h('label', { class: 'field inline' }, h('span', null, 'Verrouillage automatique après inactivité (minutes)'), numInput('autoLockMin', 1, 120, 1)),
+        setting('Verrouillage automatique après inactivité (minutes)', numInput('autoLockMin', 1, 120, 1)),
         h('button', { type: 'button', class: 'btn', onclick: async () => {
           const f = ['Mot de passe actuel', 'Nouveau mot de passe (10 caractères minimum)', 'Confirmer le nouveau mot de passe'].map(() => h('input', { class: 'input', type: 'password', autocomplete: 'new-password' }));
           const labels = ['Mot de passe actuel', 'Nouveau mot de passe (10 caractères minimum)', 'Confirmer le nouveau mot de passe'];
@@ -745,7 +750,7 @@ export function settingsView(nav) {
       h('section', { class: 'card' },
         h('h2', null, 'Sauvegarde'),
         h('p', { class: 'hint' }, 'Un seul fichier contenant tous vos modèles, dossiers, médicaments personnels, réglages et positions des champs.'),
-        h('label', { class: 'check' }, includeHistory, ' Inclure l’historique des ordonnances (données de patients)'),
+        setting('Inclure l’historique des ordonnances (données de patients)', includeHistory),
         h('div', { class: 'note warn' }, 'Le fichier de sauvegarde n’est pas chiffré : conservez-le en lieu sûr, surtout s’il contient l’historique.'),
         h('div', { class: 'toolbar' },
           h('button', { type: 'button', class: 'btn primary', onclick: () => download(`ordonnance-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(store.exportData(includeHistory.checked))) }, '⬇ Exporter la sauvegarde'),
@@ -865,7 +870,7 @@ export function calibrationView(nav) {
       try { await store.put('scan', { image: await readScan(scanFile.files[0]) }, 'scan'); toast('Scan enregistré.'); paintPreview(); paintPanel(); } catch (e) { toast(e.message, 'error'); }
     } });
     const f = field();
-    const sel = h('select', { class: 'input', onchange: () => ((selected = sel.value || null), paintPreview(), paintPanel()) }, h('option', { value: '' }, '— Choisir un champ (ou cliquer dessus) —'), layout.fields.map((x) => h('option', { value: x.id, selected: x.id === selected }, x.label + (x.on === false ? ' (masqué)' : ''))));
+    const sel = h('select', { class: 'input', onchange: () => ((selected = sel.value || null), paintPreview(), paintPanel()) }, h('option', { value: '' }, 'Choisir ou cliquer un champ'), layout.fields.map((x) => h('option', { value: x.id, selected: x.id === selected }, x.label + (x.on === false ? ' (masqué)' : ''))));
 
     panel.replaceChildren(
       h('section', { class: 'card' }, h('h3', null, '1. Dimensions du formulaire (mm)'), h('p', { class: 'hint' }, 'Mesurez le formulaire à la règle, bord à bord.'), h('div', { class: 'grid two' }, num(layout.page, 'w', { label: 'Largeur', min: 50, step: 1 }), num(layout.page, 'h', { label: 'Hauteur', min: 50, step: 1 }))),

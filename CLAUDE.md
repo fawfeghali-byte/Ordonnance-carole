@@ -64,6 +64,8 @@ Interface in French and English.
   banner while writing an ordonnance for that patient. Never printed; in backups only with patient data.
 - Look (chosen by the user from options): palette « Cèdre » (deep green `#1f6246`, tokens in `:root` of
   `css/app.css`), flat colours — no gradients, glows or coloured strips on cards.
+- Settings are rows (`.setting`): name left, control right, same width and height; on/off choices are
+  switches (`.switch`). Drop-downs need `appearance: none` or Safari ignores their styling.
 - No app name in the header: the logo alone, and it is the Home button (asks before leaving unsaved
   work, `confirmLeave`). Login page and browser tab say « Cursive », the product name the user chose
   (after « Ordonnance », judged tacky, and « Espace médecin »). The user plans to sell it to other doctors;
