@@ -20,6 +20,7 @@ const langEl = h('div');
 let current = null;
 const main = h('main');
 const tabsEl = h('nav', { class: 'tabs' });
+const accessEl = h('div', { class: 'note warn access', role: 'status', hidden: true });
 const statusEl = h('button', { type: 'button', class: 'status', title: 'Synchronisation', onclick: () => store.syncNow() });
 
 const nav = {
@@ -28,6 +29,8 @@ const nav = {
     render();
   },
   openEditor(opts) {
+    const blocked = store.accessBlock();
+    if (blocked) return void toast(blocked, 'error');
     editorOpts = {
       ...opts,
       onBack: () => ((editor = null), nav.go(opts.backTo || 'presets')),
@@ -53,6 +56,7 @@ const nav = {
 
 // Changement de langue : tout est reconstruit ; l'ordonnance en cours est conservée.
 function relabel() {
+  paintAccess();
   if (editor) editor = createEditor({ ...editorOpts, preset: editorOpts.preset && (store.get(editorOpts.preset.id) || editorOpts.preset) });
   paintStatus(store.getStatus());
   render();
@@ -93,8 +97,10 @@ async function goHome() {
 function shell() {
   app.replaceChildren(
     h('header', { class: 'top' }, homeBtn, tabsEl, h('div', { class: 'spacer' }), statusEl, langEl, lockBtn),
+    accessEl,
     main
   );
+  paintAccess();
   tab = 'presets';
   editor = null;
   render();
@@ -129,6 +135,14 @@ function armIdle() {
   }, store.settings().autoLockMin * 60000);
 }
 for (const ev of ['pointerdown', 'keydown', 'input', 'scroll']) addEventListener(ev, armIdle, { passive: true, capture: true });
+
+// Bandeau : abonnement suspendu, ou appareil trop longtemps hors ligne.
+function paintAccess() {
+  const text = store.ACCESS_TEXT[store.accessState()];
+  accessEl.hidden = !text;
+  accessEl.textContent = text ? t(text) : '';
+}
+store.onAccess(paintAccess);
 
 function paintStatus(s) {
   const map = { off: ['', ''], syncing: ['Synchronisation…', 'busy'], ok: ['✔ Synchronisé', 'ok'], error: ['⚠ Non synchronisé', 'err'] };

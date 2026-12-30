@@ -117,7 +117,10 @@ Sync uses a free [Supabase](https://supabase.com) project that stores the encryp
    only there; the app has no sync settings screen.)
 5. Invite each doctor: *Table Editor › invitations › Insert row*, type the e-mail, save.
    The doctor then opens the app and chooses *Créer mon accès* with that address.
-6. To remove a doctor, delete the user in *Authentication › Users* (this erases their
+6. To suspend a doctor (unpaid), set `active` to `false` on their row in *invitations*; `true`
+   restores everything. Nothing is erased. Their devices stop writing and printing at the next sync
+   (about a minute when online), and after 7 days if kept offline; reading and backup still work.
+   To remove a doctor for good, delete the user in *Authentication › Users* (this erases their
    online data) and their row in *invitations*.
 7. On the other devices, open the app and sign in with the same e-mail and password.
 

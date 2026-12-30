@@ -77,3 +77,23 @@ drop function if exists public.only_one_doctor();
 drop trigger if exists invited_only on auth.users;
 create trigger invited_only before insert on auth.users
   for each row execute function public.invited_only();
+
+-- Suspendre un médecin (abonnement impayé) sans rien effacer : Table Editor > invitations > active = false.
+-- Ses appareils ne peuvent plus écrire ni imprimer dès leur prochaine connexion ; true rétablit tout.
+alter table public.invitations add column if not exists active boolean not null default true;
+
+create or replace function public.account_active() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from auth.users u
+    where u.id = auth.uid()
+      and (u.banned_until is null or u.banned_until < now())
+      and not exists (
+        select 1 from public.invitations i
+        where lower(trim(i.email)) = lower(trim(u.email)) and not i.active
+      )
+  );
+$$;
+
+revoke all on function public.account_active() from public, anon;
+grant execute on function public.account_active() to authenticated;

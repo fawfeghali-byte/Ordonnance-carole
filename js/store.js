@@ -83,7 +83,7 @@ async function loadAll() {
 
 async function wipeLocal() {
   await req(os('records', 'readwrite').clear());
-  for (const k of ['account', 'session', 'lastRev']) await kvDel(k);
+  for (const k of ['account', 'session', 'lastRev', 'access']) await kvDel(k);
   mem.clear();
 }
 
@@ -199,6 +199,7 @@ export async function unlock(rawEmail, password, mode, force = false) {
 
 async function enter() {
   await loadAll();
+  await loadAccess();
   await persistUnlock();
   startSync();
 }
@@ -263,6 +264,7 @@ export async function resume() {
     key = k;
     authPassword = s.authPassword;
     await loadAll();
+    await loadAccess();
     startSync();
     return true;
   } catch {
@@ -275,6 +277,7 @@ export function lock() {
   key = null;
   authPassword = null;
   recovery = null;
+  access = null;
   mem.clear();
   sessionStorage.removeItem(SESSION_KEY);
   clearInterval(syncTimer);
@@ -484,6 +487,50 @@ async function ensureRecovery(k) {
   if (key === k) recovery = 'ok';
 }
 
+// ---------- Accès actif ou suspendu ----------
+// Le propriétaire du site suspend un médecin en décochant « active » dans la table « invitations ».
+// Suspendu : lecture, notes et sauvegarde restent possibles ; écrire et imprimer une ordonnance, non.
+// La réponse est gardée sur l'appareil. Hors ligne, elle vaut OFFLINE_DAYS jours, puis il faut se reconnecter.
+const DAY = 86400000;
+const OFFLINE_DAYS = 7;
+const WARN_DAYS = 5;
+let access = null; // { ok, at }
+const accessListeners = new Set();
+export const onAccess = (fn) => accessListeners.add(fn);
+
+async function setAccess(ok) {
+  access = { ok, at: Date.now() };
+  await kvSet('access', access);
+  accessListeners.forEach((fn) => fn());
+}
+async function loadAccess() {
+  access = (await kvGet('access')) || null;
+  if (!access) await setAccess(true); // premier passage : le délai commence maintenant
+}
+async function checkAccess(k) {
+  const token = await ensureSession();
+  const r = await http('POST', '/rest/v1/rpc/account_active', {}, token);
+  if (key !== k) return;
+  // 404 : schema.sql n'a pas encore été relancé, donc pas de suspension possible.
+  if (r.status === 404) await setAccess(true);
+  else if (r.ok && typeof r.json === 'boolean') await setAccess(r.json);
+}
+// '' (tout va bien) | 'suspended' | 'stale' (trop longtemps sans vérification) | 'soon' (bientôt)
+export function accessState() {
+  if (!syncConfig().enabled || !access) return '';
+  if (!access.ok) return 'suspended';
+  const days = (Date.now() - access.at) / DAY;
+  if (days > OFFLINE_DAYS || days < -1) return 'stale'; // < -1 : horloge reculée
+  return days > WARN_DAYS ? 'soon' : '';
+}
+export const ACCESS_TEXT = {
+  suspended: 'Abonnement suspendu : vous pouvez lire et sauvegarder vos données, mais pas écrire ni imprimer d’ordonnance.',
+  stale: 'Compte non vérifié depuis plus de 7 jours : connectez-vous à internet pour écrire et imprimer. Si vous êtes déjà en ligne, verrouillez puis reconnectez-vous.',
+  soon: 'Appareil hors ligne depuis plusieurs jours : connectez-vous à internet bientôt, sinon l’écriture et l’impression seront bloquées.',
+};
+// Message à afficher si écrire ou imprimer est bloqué, sinon ''.
+export const accessBlock = () => (['suspended', 'stale'].includes(accessState()) ? ACCESS_TEXT[accessState()] : '');
+
 let syncing = false;
 let again = false;
 let syncTimer;
@@ -511,6 +558,8 @@ export async function syncNow() {
   setStatus('syncing');
   const k = key;
   try {
+    await checkAccess(k);
+    if (key !== k) return;
     // 1) Récupérer ce qui a changé sur le serveur
     let lastRev = (await kvGet('lastRev')) || 0;
     let changed = false;

@@ -24,6 +24,9 @@ Interface in French and English.
   One shared site and Supabase project for all doctors (user's decision; the domain will change later).
   Sign-ups only for addresses in the table `invitations` (trigger `invited_only`); each account sees only its
   own rows. A device must never re-create a deleted account by itself (`ensureSession`).
+  Suspending an unpaid doctor: `invitations.active = false` (function `account_active`, checked at every sync,
+  `accessState` in `js/store.js`). It blocks writing and printing, never reading or backup; a device that
+  could not check for 7 days is blocked too (user's decision). Before the SQL is run (404), nobody is blocked.
   Free plan: the project pauses after about a week without use; it must be restored from the
   Supabase dashboard (a keep-alive job was offered, not set up).
 - **Pending:** the user deletes the old test account, creates a personal account used as a demo (invented

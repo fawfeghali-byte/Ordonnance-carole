@@ -385,6 +385,9 @@ const EN = {
   'Connexion refusée : le mot de passe a été changé sur un autre appareil, ou le compte a été supprimé. Verrouillez puis reconnectez-vous.': 'Sign-in refused: the password was changed on another device, or the account was deleted. Lock, then sign in again.',
   'Le mot de passe a été changé sur un autre appareil. Verrouillez puis reconnectez-vous avec le nouveau mot de passe.': 'The password was changed on another device. Lock, then sign in again with the new password.',
   'Hors ligne': 'Offline',
+  'Abonnement suspendu : vous pouvez lire et sauvegarder vos données, mais pas écrire ni imprimer d’ordonnance.': 'Subscription suspended: you can read and back up your data, but not write or print ordonnances.',
+  'Compte non vérifié depuis plus de 7 jours : connectez-vous à internet pour écrire et imprimer. Si vous êtes déjà en ligne, verrouillez puis reconnectez-vous.': 'Account not checked for more than 7 days: connect to the internet to write and print. If you are already online, lock, then sign in again.',
+  'Appareil hors ligne depuis plusieurs jours : connectez-vous à internet bientôt, sinon l’écriture et l’impression seront bloquées.': 'This device has been offline for several days: connect to the internet soon, or writing and printing will be blocked.',
   'Ce fichier n’est pas une sauvegarde valide.': 'This file is not a valid backup.',
   'Liste introuvable': 'List not found',
 

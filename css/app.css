@@ -575,3 +575,6 @@ main > * { animation: rise var(--t-slow) var(--ease-out); }
   .dlg-save .dlg-actions .btn { min-height: 42px; }
   .dlg-save .dlg-actions .btn.big { min-height: 46px; font-size: 1rem; }
 }
+
+.note.access { max-width: 1160px; margin: 14px auto 0; width: calc(100% - 24px); font-weight: 600; }
+.note.access[hidden] { display: none; }

@@ -313,6 +313,8 @@ export function createEditor(opts) {
   }
 
   async function print() {
+    const blocked = store.accessBlock();
+    if (blocked) return void toast(blocked, 'error');
     const layout = store.layout();
     const settings = store.settings();
     const { pages, count, per } = splitPages(doc, layout);

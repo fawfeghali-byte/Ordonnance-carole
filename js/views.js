@@ -295,6 +295,8 @@ const sortDate = (r) => {
 
 // Ré-impression à l'identique (même date, mêmes lignes) : n'ajoute rien à l'historique.
 async function reprint(r) {
+  const blocked = store.accessBlock();
+  if (blocked) return void toast(blocked, 'error');
   const layout = store.layout();
   const settings = store.settings();
   const { pages } = splitPages({ ...docOf(r), split: true }, layout);
