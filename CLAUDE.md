@@ -12,7 +12,8 @@ Interface in French and English.
 - **GitHub:** `fawfeghali-byte/Ordonnance-carole`. Work happens on
   `claude/lebanon-prescription-app-5sfiya`; **also push the same commits to `main`**
   (`git push origin HEAD:main`) — the user asked for main to be kept in sync.
-- **Hosting:** Cloudflare (Workers & Pages project "dr-carolesaade", `*.workers.dev`).
+- **Hosting:** Cloudflare (Worker `cursive-medical`, renamed by the user in the dashboard; no wrangler file in the repo).
+  The repo root is published as is: `.assetsignore` keeps the notes, docs, SQL and scripts off the site.
 - **Sync:** Supabase project configured in `config.js` (URL + publishable key, not secret).
   Records are encrypted in the browser with a fixed data key that the password opens (`account.wrap`).
   The user chose e-mail-only password recovery, so that key is also stored in the Supabase table
@@ -69,7 +70,7 @@ Interface in French and English.
 - No app name in the header: the logo alone, and it is the Home button (asks before leaving unsaved
   work, `confirmLeave`). Login page and browser tab say « Cursive », the product name the user chose
   (after « Ordonnance », judged tacky, and « Espace médecin »). The user plans to sell it to other doctors;
-  Dr Carole is the first customer, so keep her name out of anything shared.
+  no doctor's name may appear anywhere in the site or its files.
 - Logo (chosen by the user): a heartbeat turning into handwriting, white line on a green tile (SVG in
   `js/icons.js`; `assets/logo.svg` is the browser-tab version with a thicker line; `assets/logo-180.png` is
   the iPad/iPhone home-screen icon). Earlier logos, no longer used: cedar, capsule.
