@@ -72,7 +72,8 @@ Interface in French and English.
   (after « Ordonnance », judged tacky, and « Espace médecin »). The user plans to sell it to other doctors;
   no doctor's name may appear anywhere in the site or its files.
 - Logo (chosen by the user): a heartbeat turning into handwriting, white line on a green tile (SVG in
-  `js/icons.js`; `assets/logo.svg` is the browser-tab version with a thicker line; `assets/logo-180.png` is
+  `js/icons.js`; `assets/logo.svg` is the browser-tab version with a thicker line; `favicon.ico` and
+  `assets/logo-96.png` are the same for Safari; `assets/logo-180.png` is
   the iPad/iPhone home-screen icon). Earlier logos, no longer used: cedar, capsule.
 
 ## Caching
