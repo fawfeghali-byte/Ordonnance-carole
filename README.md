@@ -133,8 +133,8 @@ The owner of the Supabase project can technically reach every doctor's key and d
    *app password* (needs two-step verification) as password.
 3. *Authentication › Emails › Templates › Reset password*: subject `Votre code`, body = all of
    `supabase/email-code.html` (it contains `{{ .Token }}`, the code).
-4. Open the app once on a device that is already signed in. *Réglages › Sécurité* then shows
-   that recovery is ready.
+4. Open the app once on a device that is already signed in. *Réglages › Sécurité* shows a
+   warning only if recovery is not active on the server.
 
 The interface language (Français / English) is switched from the login page or the
 top bar and is remembered per device.

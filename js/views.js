@@ -740,8 +740,7 @@ export function settingsView(nav) {
           if (!ok) return;
           try { await store.changePassword(f[0].value, f[1].value); toast('Mot de passe changé.'); } catch (e) { toast(e instanceof store.AppError ? e.message : 'Erreur : ' + e.message, 'error'); }
         } }, 'Changer le mot de passe'),
-        h('p', { class: 'hint' }, `Connecté : ${store.currentEmail()}. Les données sont chiffrées (AES-256) sur cet appareil comme sur le serveur de synchronisation.`),
-        store.recoveryState() ? h('p', { class: 'hint' }, store.recoveryState() === 'ok' ? '✔ Mot de passe oublié : la récupération par e-mail est prête.' : '⚠ Mot de passe oublié : la récupération par e-mail n’est pas encore activée sur le serveur.') : null
+        store.recoveryState() === 'missing' ? h('p', { class: 'hint' }, '⚠ Mot de passe oublié : la récupération par e-mail n’est pas encore activée sur le serveur.') : null
       ),
       h('section', { class: 'card' },
         h('h2', null, 'Sauvegarde'),
