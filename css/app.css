@@ -561,3 +561,17 @@ main > * { animation: rise var(--t-slow) var(--ease-out); }
 .dlg-save .btn:focus-visible { outline-offset: 3px; }
 @media (max-width: 500px) { .dlg-save .dlg-actions { grid-template-columns: 1fr; } }
 .login-card .input.code { font-size: 1.25rem; letter-spacing: 0.25em; font-variant-numeric: tabular-nums; }
+
+/* ---------- Téléphone seulement : boutons plus petits, proportionnés à l'écran ----------
+   Les champs de saisie gardent leur taille (Safari zoome sous 16 px). */
+@media (max-width: 640px) {
+  .btn, .btn.big { min-height: 38px; padding: 6px 12px; font-size: 0.9rem; gap: 6px; border-radius: 10px; }
+  .btn.small { min-height: 34px; padding: 4px 10px; font-size: 0.84rem; }
+  .btn .i { width: 16px; height: 16px; }
+  .chip { min-height: 34px; padding: 4px 12px; font-size: 0.87rem; }
+  .top .lang-btn { min-height: 32px; padding: 3px 10px; font-size: 0.8rem; }
+  .top .logo.sm { width: 36px; height: 36px; }
+  .login-card .btn.primary { min-height: 44px; font-size: 1rem; }
+  .dlg-save .dlg-actions .btn { min-height: 42px; }
+  .dlg-save .dlg-actions .btn.big { min-height: 46px; font-size: 1rem; }
+}
