@@ -62,7 +62,7 @@ Epson LQ-350 (24-pin dot-matrix) on the Mac mini, connected by USB (USB 2.0 A-to
 | --- | --- |
 | macOS driver | **Epson 24-Pin Series** (built into macOS; Epson has no LQ-350 driver for macOS Tahoe) |
 | Paper size (Mac custom size) | **ordonnance**: 151 × 182 mm, margins **0 / 0 / 0 / 0** |
-| Browser | **Chrome** preferred (Safari shrinks the page to its margins) |
+| Browser | any; always the one used for the test prints (if the page comes out smaller, check the scale or try another) |
 | Print window | paper size **ordonnance**, margins **None**, scale **100%**, headers and footers **off** |
 | Left paper guide on the printer | **+1** on its scale |
 | App › Réglages › Calibration › décalage | **0 ; -6 mm** (now the default for every new account) |

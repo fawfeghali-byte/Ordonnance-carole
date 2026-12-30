@@ -33,8 +33,9 @@ Interface in French and English.
 - Epson LQ-350 (24-pin dot-matrix) by USB on the doctor's **Mac mini**; macOS driver
   **"Epson 24-Pin Series"** (Epson offers no LQ-350 driver for macOS Tahoe; Gutenprint not needed).
   Phones/iPads cannot print to it (no AirPrint).
-- Mac custom paper size **"ordonnance"**: 151 × 182 mm, margins 0. Print from **Chrome**,
-  margins None, scale 100%, headers/footers off. Safari shrinks the page — avoid.
+- Mac custom paper size **"ordonnance"**: 151 × 182 mm, margins 0. Scale 100%,
+  headers/footers off, margins None where offered. Any browser: the user prints fine from Safari, so don't
+  insist on Chrome; keep to the browser used for the test prints.
 - Printer: left paper guide at **+1**, thickness lever **2** for real forms (−1/0 for plain paper),
   paper lever on single sheets, one set at a time, top edge first, against the left guide.
 - App: Réglages › Imprimante = Matricielle (default for every new account), Texte en gras on. Calibration décalage **0 ; -6 mm**.
