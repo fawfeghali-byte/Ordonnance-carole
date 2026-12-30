@@ -4,7 +4,7 @@ import * as store from './store.js';
 import { t, getLang, setLang } from './i18n.js';
 import { logo, icon as svgIcon } from './icons.js';
 import { renderPage, scaled, printPages, splitPages, medText } from './form.js';
-import { patients, searchPatients, patientValues, entryDate, docOf, notesFor, noteKeyOf } from './patients.js';
+import { patients, searchPatients, patientValues, entryDate, docOf, notesFor, noteKeyOf, waiting, setPrinted } from './patients.js';
 import { info as drugInfo, search as drugSearch, bgBadge } from './drugs.js';
 import { emptyDoc, emptyMed, docFromPreset, folderSelect } from './editor.js';
 import { styleBar, styleTargets, resolveStyle } from './style.js';
@@ -294,10 +294,17 @@ const sortDate = (r) => {
   return m ? new Date(+m[3], m[2] - 1, +m[1]).getTime() : r.data.at;
 };
 
-// Ré-impression à l'identique (même date, mêmes lignes) : n'ajoute rien à l'historique.
-async function reprint(r) {
+// Impression depuis l'historique, à l'identique (même date, mêmes lignes) : n'ajoute rien à l'historique.
+// Une ordonnance en attente quitte la liste « À imprimer » une fois l'impression confirmée.
+async function reprint({ id, data }) {
   const blocked = store.accessBlock();
   if (blocked) return void toast(blocked, 'error');
+  const wasWaiting = !!data.toPrint;
+  // Elle a pu être corrigée ou déjà imprimée sur un autre ordinateur il y a un instant.
+  if (wasWaiting) await store.syncFresh();
+  const r = store.get(id);
+  if (!r) return void toast('Cette ordonnance a été supprimée.', 'error');
+  if (wasWaiting && !r.data.toPrint && !(await confirmBox('Déjà imprimée', 'Cette ordonnance vient d’être imprimée sur un autre appareil. L’imprimer encore ?', 'Imprimer'))) return;
   const layout = store.layout();
   const settings = store.settings();
   const { pages } = splitPages({ ...docOf(r), split: true }, layout);
@@ -305,6 +312,18 @@ async function reprint(r) {
   const sheets = pages.length * copies;
   if (sheets > 1 && !(await confirmBox('Prêt à imprimer', `${sheets} feuilles vont être imprimées. Placez les feuillets dans le bac, dans l’ordre.`, 'Imprimer'))) return;
   await printPages(layout, settings, pages, { copies });
+  if (!r.data.toPrint) return;
+  const done =
+    settings.afterPrint === 'save' ||
+    (await dialog({
+      title: 'Ordonnance bien imprimée ?',
+      body: h('p', { class: 'hint', dir: 'auto' }, (r.data.patient || t('(sans nom)')) + ' — ' + entryDate(r)),
+      buttons: [{ label: 'Pas encore', value: null }, { label: '✔ Oui, imprimée', value: true, class: 'primary', autofocus: true }],
+    }));
+  if (!done) return;
+  await store.syncFresh(); // ne pas écraser une correction arrivée pendant l'impression
+  await setPrinted(id, true);
+  toast('Retirée de la liste « À imprimer ».', 'success');
 }
 
 // Petit aperçu de la première page, comme une vignette de fichier.
@@ -319,6 +338,7 @@ function thumbnail(r) {
   return box;
 }
 
+const todoTag = () => h('span', { class: 'todo-tag' }, 'À imprimer');
 const menu = (items) => menuButton(items);
 
 // Élément cliquable (dossier ou fichier), ouvrable au clavier.
@@ -340,6 +360,7 @@ export function historyView(nav) {
     const who = r.data.patient || 'sans nom';
     nav.openEditor({ mode: 'ordonnance', preset: null, presetName: r.data.presetName, doc, title: (renew ? 'Renouvellement — ' : 'Modification — ') + who, backTo: 'history', backLabel: '← Retour', historyId: renew ? null : r.id, sourceId: r.id });
   };
+  const printIt = (r) => reprint(r).then(() => root.isConnected && paint());
   const newFor = (p) => {
     nav.pendingPatient = patientValues(p);
     nav.go('presets');
@@ -358,9 +379,10 @@ export function historyView(nav) {
   const fileMenu = (r) =>
     menu([
       ['Ouvrir', () => go(hv.patient || keyOf(r), r.id)],
-      ['🖨 Ré-imprimer', () => reprint(r)],
+      [r.data.toPrint ? '🖨 Imprimer' : '🖨 Ré-imprimer', () => printIt(r)],
       ['↻ Renouveler', () => openEditor(r, true)],
       ['✎ Modifier', () => openEditor(r, false)],
+      [r.data.toPrint ? 'Marquer comme imprimée' : 'Remettre dans « À imprimer »', () => setPrinted(r.id, !!r.data.toPrint).then(paint)],
       ['Supprimer', () => delEntry(r), 'danger-text'],
     ]);
   const folderMenu = (p) =>
@@ -452,10 +474,10 @@ export function historyView(nav) {
         'drow',
         open,
         icon('file', 'c-file'),
-        h('span', { class: 'dname' }, label),
+        h('span', { class: 'dname' }, label, r.data.toPrint ? todoTag() : null),
         h('span', { class: 'dcol hide-sm' }, r.data.presetName || 'Ordonnance vierge'),
         h('span', { class: 'dcol wide', dir: 'auto' }, meds.length ? medText(meds[0]) + (meds.length > 1 ? `  +${meds.length - 1}` : '') : '—'),
-        h('span', { class: 'dcol hide-sm' }, fmtDateTime(r.data.at)),
+        h('span', { class: 'dcol hide-sm' }, r.data.toPrint ? '—' : fmtDateTime(r.data.printedAt || r.data.at)),
         fileMenu(r)
       );
     return item(
@@ -463,11 +485,32 @@ export function historyView(nav) {
       open,
       thumbnail(r),
       h('div', { class: 'tile-row' }, icon('file', 'c-file'), h('div', { class: 'tile-name', dir: 'auto' }, label), fileMenu(r)),
-      h('div', { class: 'tile-sub' }, showPatient ? entryDate(r) : r.data.presetName || 'Ordonnance vierge')
+      h('div', { class: 'tile-sub' }, showPatient ? entryDate(r) : r.data.presetName || 'Ordonnance vierge'),
+      r.data.toPrint ? todoTag() : null
     );
   }
 
   const listHead = (cols) => h('div', { class: 'drow head' }, h('span', { class: 'ico' }), cols.map(([l, c]) => h('span', { class: c }, l)), h('span', { class: 'menu-space' }));
+
+  // --- Ordonnances enregistrées, à imprimer (souvent par le secrétariat, depuis un autre ordinateur) ---
+  function waitingPanel() {
+    const list = waiting();
+    if (!list.length) return null;
+    const row = (r) => {
+      const meds = medsOf(r);
+      return item(
+        'todo-row',
+        () => go(keyOf(r), r.id),
+        h('div', { class: 'todo-main' },
+          h('b', { dir: 'auto' }, nameOf(r) || t('(sans nom)')),
+          h('span', { class: 'todo-sub', dir: 'auto' }, [t('Enregistrée le') + ' ' + fmtDateTime(r.data.at), meds.map((m) => m.drug).filter(Boolean).join(', ')].filter(Boolean).join(' · '))
+        ),
+        h('button', { type: 'button', class: 'btn primary small', onclick: (e) => (e.stopPropagation(), printIt(r)) }, '🖨 Imprimer'),
+        fileMenu(r)
+      );
+    };
+    return h('section', { class: 'card todo' }, h('h3', null, t('À imprimer') + ' (' + list.length + ')'), list.map(row));
+  }
 
   // --- 1. Racine : récents + dossiers patients ---
   function rootPage(all) {
@@ -486,11 +529,11 @@ export function historyView(nav) {
           ? hv.view === 'list'
             ? h('div', { class: 'dlist' }, listHead([['Nom', 'dname'], ['Date de naissance', 'dcol'], ["L'assurance", 'dcol hide-sm'], ['Ordonnances', 'dcol'], ['Dernière', 'dcol hide-sm']]), folders.slice(0, 300).map(folder))
             : h('div', { class: 'tiles' }, folders.slice(0, 300).map(folder))
-          : h('p', { class: 'empty' }, hv.q.trim() ? 'Aucun patient ne correspond.' : 'Les ordonnances imprimées apparaîtront ici, rangées dans un dossier par patient.')
+          : h('p', { class: 'empty' }, hv.q.trim() ? 'Aucun patient ne correspond.' : 'Les ordonnances enregistrées apparaîtront ici, rangées dans un dossier par patient.')
       ].filter(Boolean));
     };
     fillBody();
-    return [bar([['Historique', null]], { search }), body];
+    return [bar([['Historique', null]], { search }), waitingPanel(), body];
   }
 
   // --- Notes du patient : datées, la plus récente en haut ; « importante » = épinglée en haut. ---
@@ -575,7 +618,7 @@ export function historyView(nav) {
         actions: [
           h('button', { type: 'button', class: 'btn', onclick: () => openEditor(r, false), title: 'Corriger cette ordonnance (même date) : elle est mise à jour, pas dupliquée' }, '✎ Modifier'),
           h('button', { type: 'button', class: 'btn', onclick: () => openEditor(r, true), title: 'Même ordonnance, datée d’aujourd’hui' }, '↻ Renouveler'),
-          h('button', { type: 'button', class: 'btn primary', onclick: () => reprint(r), title: 'Imprimer exactement la même ordonnance' }, '🖨 Ré-imprimer'),
+          h('button', { type: 'button', class: 'btn primary', onclick: () => printIt(r), title: r.data.toPrint ? null : 'Imprimer exactement la même ordonnance' }, r.data.toPrint ? '🖨 Imprimer' : '🖨 Ré-imprimer'),
         ],
       }),
       h(
@@ -604,7 +647,9 @@ export function historyView(nav) {
           h(
             'p',
             { class: 'hint' },
-            t('Imprimée le') + ' ' + fmtDateTime(r.data.at) + (r.data.editedAt ? ' · ' + t('modifiée le') + ' ' + fmtDateTime(r.data.editedAt) : '') + (r.data.presetName ? ' · ' + t('Modèle') + ' : ' + r.data.presetName : ''),
+            r.data.toPrint ? todoTag() : null,
+            r.data.toPrint ? ' ' + t('Enregistrée le') + ' ' + fmtDateTime(r.data.at) : t('Imprimée le') + ' ' + fmtDateTime(r.data.printedAt || r.data.at),
+            (r.data.editedAt ? ' · ' + t('modifiée le') + ' ' + fmtDateTime(r.data.editedAt) : '') + (r.data.presetName ? ' · ' + t('Modèle') + ' : ' + r.data.presetName : ''),
             ' · ',
             h('button', { type: 'button', class: 'link danger-text', onclick: () => delEntry(r) }, 'Supprimer de l’historique')
           )

@@ -417,7 +417,7 @@ export function createEditor(opts) {
       return;
     }
     let savedId = opts.historyId;
-    if (opts.historyId) await saveHistoryEdit(); // modification : la même ordonnance, pas une nouvelle
+    if (opts.historyId) await saveHistoryEdit(true); // modification : la même ordonnance, pas une nouvelle
     else
       savedId = (await store.put('history', {
         at: Date.now(),
@@ -433,13 +433,34 @@ export function createEditor(opts) {
     opts.onPrinted?.(msg, savedId);
   }
 
+  // Enregistrer sans imprimer : l'ordonnance attend dans « À imprimer », sur tous les appareils du compte.
+  async function saveForLater() {
+    const blocked = store.accessBlock();
+    if (blocked) return void toast(blocked, 'error');
+    const who = (doc.values.patientName || '').trim();
+    if (!doc.meds.some((m) => medText(m)) && !(await confirmBox('Aucun médicament', 'Cette ordonnance ne contient aucune ligne de prescription. Enregistrer quand même ?', 'Enregistrer'))) return;
+    if (!who && !(await confirmBox('Aucun nom de patient', 'Sans nom, cette ordonnance sera difficile à retrouver pour l’imprimer. Enregistrer quand même ?', 'Enregistrer'))) return;
+    const { id } = await store.put('history', {
+      at: Date.now(),
+      patient: who,
+      date: doc.values.date || '',
+      presetName: preset?.data.name || opts.presetName || '',
+      doc: cleanDoc(doc, false),
+      toPrint: true,
+    });
+    dirty = false;
+    opts.onPrinted?.(who ? `✔ Ordonnance de ${who} enregistrée, à imprimer.` : '✔ Ordonnance enregistrée, à imprimer.', id);
+  }
+
   // « Modifier » depuis l'historique : met à jour l'ordonnance existante au lieu d'en ajouter une.
-  async function saveHistoryEdit() {
+  async function saveHistoryEdit(printed = false) {
     const existing = store.get(opts.historyId);
+    const { toPrint, ...before } = existing?.data || { at: Date.now(), presetName: opts.presetName || '' };
     await store.put(
       'history',
       {
-        ...(existing?.data || { at: Date.now(), presetName: opts.presetName || '' }),
+        ...before,
+        ...(printed ? { printedAt: Date.now() } : toPrint ? { toPrint } : {}),
         patient: (doc.values.patientName || '').trim(),
         date: doc.values.date || '',
         doc: cleanDoc(doc, false),
@@ -478,7 +499,7 @@ export function createEditor(opts) {
           h('button', { type: 'button', class: 'btn', onclick: back }, opts.backLabel || '← Modèles'),
           title,
           h('div', { class: 'spacer' }),
-          opts.historyId ? h('button', { type: 'button', class: 'btn', id: 'save-edit-btn', onclick: saveEdit, title: 'Met à jour cette ordonnance dans l’historique, sans l’imprimer' }, '✔ Enregistrer') : null,
+          opts.historyId ? h('button', { type: 'button', class: 'btn', id: 'save-edit-btn', onclick: saveEdit, title: 'Met à jour cette ordonnance dans l’historique, sans l’imprimer' }, '✔ Enregistrer') : h('button', { type: 'button', class: 'btn', id: 'save-later-btn', onclick: saveForLater, title: 'L’ordonnance attend dans l’historique : on peut l’imprimer plus tard, ou depuis un autre ordinateur' }, 'Enregistrer sans imprimer'),
           preset ? h('button', { type: 'button', class: 'btn', onclick: saveToPreset, title: 'Enregistre les médicaments et champs actuels dans le modèle (sans le nom du patient)' }, 'Enregistrer dans le modèle') : null,
           h('button', { type: 'button', class: 'btn', onclick: saveAsNew }, 'Nouveau modèle…'),
           h('button', { type: 'button', class: 'btn primary big', id: 'print-btn', onclick: print }, '🖨 Imprimer')

@@ -64,6 +64,10 @@ Interface in French and English.
 - After printing, the app asks Enregistrer / Ne pas enregistrer / Revenir à l'ordonnance (setting
   Réglages › Imprimante › « Après l'impression », `afterPrint: 'ask' | 'save'`). Nothing is saved before
   that answer; Edit + « Ne pas enregistrer » keeps the old version.
+- « Enregistrer sans imprimer » stores the ordonnance with `data.toPrint` (absent = printed): the doctor saves,
+  the secretary prints from another computer signed in to the same account. Such entries are listed in
+  « À imprimer » on top of the history, with a count on the tab. `reprint` syncs before printing (latest
+  version, already printed elsewhere?) and asks whether it printed. Visible pages sync every 20 s for this.
 - Per-box styling (`js/style.js`): bold, underline, font, size, left/centre/right. Order: the ordonnance or
   template (`doc.styles[fieldId]`, `med.styles[drug|dose|freq|duration]`, `med.styles.line.a` for the position
   of a whole medication line), then `settings.styles`, then the general settings. All text stays bold by

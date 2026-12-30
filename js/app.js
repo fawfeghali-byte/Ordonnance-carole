@@ -4,6 +4,7 @@ import * as store from './store.js';
 import { loadDrugs } from './drugs.js';
 import { createEditor } from './editor.js';
 import { t } from './i18n.js';
+import { waiting } from './patients.js';
 import { langSwitch, loginView, presetsView, historyView, resetHistory, openPatientOf, drugsView, settingsView, calibrationView } from './views.js';
 
 const app = document.getElementById('app');
@@ -20,6 +21,7 @@ const langEl = h('div');
 let current = null;
 const main = h('main');
 const tabsEl = h('nav', { class: 'tabs' });
+const waitingEl = h('span', { class: 'tab-count', hidden: true });
 const accessEl = h('div', { class: 'note warn access', role: 'status', hidden: true });
 const statusEl = h('button', { type: 'button', class: 'status', title: 'Synchronisation', onclick: () => store.syncNow() });
 
@@ -70,9 +72,10 @@ function render() {
   homeBtn.setAttribute('aria-label', t('Accueil'));
   tabsEl.replaceChildren(
     ...TABS.map(([id, label, ic]) =>
-      h('button', { type: 'button', class: 'tab' + (id === tab || (id === 'settings' && tab === 'calibration') ? ' on' : ''), onclick: () => { if (id === 'history' && tab === 'history') resetHistory(); nav.go(id); } }, icon(ic), h('span', null, label))
+      h('button', { type: 'button', class: 'tab' + (id === tab || (id === 'settings' && tab === 'calibration') ? ' on' : ''), onclick: () => { if (id === 'history' && tab === 'history') resetHistory(); nav.go(id); } }, icon(ic), h('span', null, label), id === 'history' ? waitingEl : null)
     )
   );
+  paintWaiting();
   if (tab === 'presets') current = editor || presetsView(nav);
   else if (tab === 'history') current = historyView(nav);
   else if (tab === 'drugs') current = drugsView();
@@ -136,6 +139,14 @@ function armIdle() {
 }
 for (const ev of ['pointerdown', 'keydown', 'input', 'scroll']) addEventListener(ev, armIdle, { passive: true, capture: true });
 
+// Pastille sur « Historique » : nombre d'ordonnances enregistrées qui attendent d'être imprimées.
+function paintWaiting() {
+  const n = store.isUnlocked() ? waiting().length : 0;
+  waitingEl.hidden = !n;
+  waitingEl.textContent = n;
+  waitingEl.title = t('À imprimer');
+}
+
 // Bandeau : abonnement suspendu, ou appareil trop longtemps hors ligne.
 function paintAccess() {
   const text = store.ACCESS_TEXT[store.accessState()];
@@ -156,6 +167,7 @@ store.onStatus(paintStatus);
 
 // Données reçues d'un autre appareil : rafraîchir la liste affichée (sans perturber une saisie en cours).
 store.onChange(() => {
+  paintWaiting();
   if (store.isUnlocked() && store.all('mydrug').length) store.dedupeMyDrugs();
   if (!store.isUnlocked() || !current?.repaint || document.querySelector('dialog[open]')) return;
   if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;

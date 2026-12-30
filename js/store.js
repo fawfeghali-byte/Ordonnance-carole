@@ -546,7 +546,20 @@ function startSync() {
   clearInterval(syncTimer);
   if (!syncConfig().enabled) return setStatus('off');
   syncNow();
-  syncTimer = setInterval(syncNow, 60000);
+  // Page visible : toutes les 20 s, pour qu'une ordonnance enregistrée ailleurs arrive vite. Cachée : chaque minute.
+  let tick = 0;
+  syncTimer = setInterval(() => (!document.hidden || ++tick % 3 === 0) && syncNow(), 20000);
+}
+// Attend une synchronisation complète, mais jamais plus de `ms` : hors ligne, on continue avec ce qu'on a.
+export async function syncFresh(ms = 4000) {
+  if (!syncConfig().enabled || !navigator.onLine) return;
+  const wait = (n) => new Promise((r) => setTimeout(r, n));
+  const end = Date.now() + ms;
+  const run = async () => {
+    while (syncing && Date.now() < end) await wait(50);
+    if (Date.now() < end) await syncNow();
+  };
+  await Promise.race([run(), wait(ms)]);
 }
 addEventListener('online', () => key && syncNow());
 document.addEventListener('visibilitychange', () => !document.hidden && key && syncNow());

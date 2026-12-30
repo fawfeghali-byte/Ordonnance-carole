@@ -103,6 +103,12 @@ python3 -m http.server 8000      # then open http://localhost:8000
 Without sync configured, the app runs in local mode: data stays encrypted on that
 one device.
 
+## Saving without printing
+
+*Enregistrer sans imprimer* keeps the ordonnance in the history, marked *À imprimer*. On another
+computer signed in to the same account (the secretary's, for example) it appears within about
+20 seconds, with a count on the *Historique* tab: *Imprimer*, then confirm that it printed.
+
 ## Styling the text
 
 While writing, click a box: a bar offers bold, underline, left/centre/right, font and size

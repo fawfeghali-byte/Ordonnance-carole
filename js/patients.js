@@ -104,5 +104,14 @@ export const patientValues = (p) =>
 // L'ordonnance telle qu'elle a été imprimée (la date est conservée à part dans l'historique).
 export const docOf = (r) => ({ ...r.data.doc, values: { ...(r.data.doc.values || {}), ...(r.data.date ? { date: r.data.date } : {}) } });
 
+// Ordonnances enregistrées sans être imprimées (data.toPrint), la plus ancienne en premier.
+export const waiting = () => store.all('history').filter((r) => r.data.toPrint).sort((a, b) => a.data.at - b.data.at);
+export async function setPrinted(id, printed) {
+  const r = store.get(id);
+  if (!r) return;
+  const { toPrint, ...data } = r.data;
+  await store.put('history', printed ? { ...data, printedAt: Date.now() } : { ...data, toPrint: true }, id);
+}
+
 // Date affichée d'une ordonnance : celle écrite sur le formulaire, sinon la date d'impression.
 export const entryDate = (r) => (r.data.date || '').trim() || new Date(r.data.at).toLocaleDateString('fr-FR');

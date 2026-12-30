@@ -628,3 +628,18 @@ main > * { animation: rise var(--t-slow) var(--ease-out); }
   .stylebar .sb-btn, .stylebar .sb-font { height: 36px; min-height: 36px; }
   .sb-size { min-width: 26px; }
 }
+
+/* ---------- Ordonnances enregistrées, à imprimer ---------- */
+.tab-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #b45309; color: #fff; font-size: 0.75rem; font-weight: 750; line-height: 20px; text-align: center; }
+.tab-count[hidden] { display: none; }
+@media (max-width: 760px) { .tab-count { position: absolute; top: 3px; left: calc(50% + 7px); min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; font-size: 0.7rem; } }
+.todo h3 { margin-bottom: 6px; }
+.todo-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.todo h3 + .todo-row { border-top: 0; }
+.todo-main { flex: 1; min-width: 0; }
+.todo-main b { display: block; overflow-wrap: anywhere; }
+.todo-sub { display: block; color: var(--muted); font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.todo-tag { display: inline-block; background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-line); border-radius: 999px; padding: 1px 9px; font-size: 0.76rem; font-weight: 700; white-space: nowrap; }
+.dname .todo-tag { margin-left: 8px; }
+.tile > .todo-tag { align-self: flex-start; margin-top: 6px; }
+@media (max-width: 640px) { .todo-sub { white-space: normal; } }
