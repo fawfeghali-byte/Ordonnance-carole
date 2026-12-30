@@ -141,7 +141,8 @@ export function download(name, text, type = 'application/json') {
   const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name });
   document.body.append(a);
   a.click();
-  setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 1000);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000); // iPad et iPhone demandent d'abord une confirmation
 }
 
 // Liste de suggestions sous un champ de saisie (clavier : ↑ ↓ Entrée Échap).

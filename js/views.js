@@ -8,6 +8,7 @@ import { patients, searchPatients, patientValues, entryDate, docOf, notesFor, no
 import { info as drugInfo, search as drugSearch, bgBadge } from './drugs.js';
 import { emptyDoc, emptyMed, docFromPreset, folderSelect } from './editor.js';
 import { styleBar, styleTargets, resolveStyle } from './style.js';
+import { pagesToPdf, zip, safeName } from './pdf.js';
 import { DEFAULT_LAYOUT, FORM_LAYOUT, PRINT_POSITIONS, REF_OFFSET, FONT_CHOICES, DURATIONS, DURATION_DATES } from './defaults.js';
 
 const busy = async (btn, fn) => {
@@ -326,6 +327,47 @@ async function reprint({ id, data }) {
   toast('Retirée de la liste « À imprimer ».', 'success');
 }
 
+// Téléchargement : un PDF par ordonnance ; un dossier patient = un ZIP de ces PDF.
+const pdfOf = (r) => {
+  const layout = store.previewLayout();
+  return pagesToPdf(layout, store.settings(), splitPages({ ...docOf(r), split: true }, layout).pages, store.scan());
+};
+const pdfName = (r) => {
+  const d = (r.data.date || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  const at = new Date(r.data.at);
+  const [y, m, j] = d ? [d[3], d[2], d[1]] : [at.getFullYear(), at.getMonth() + 1, at.getDate()];
+  return (safeName(r.data.patient || '') || t('sans nom')) + ` ${y}-${String(m).padStart(2, '0')}-${String(j).padStart(2, '0')}`; // année d'abord : les fichiers se rangent par date
+};
+let downloading = false;
+async function downloadFile(make) {
+  if (downloading) return;
+  downloading = true;
+  try {
+    const [name, blob] = await make();
+    download(name, blob, blob.type);
+    toast('Téléchargé. Ce fichier contient des données de patient : gardez-le en lieu sûr.', 'success');
+  } catch {
+    toast('Téléchargement impossible. Vérifiez la connexion, puis réessayez.', 'error');
+  } finally {
+    downloading = false;
+  }
+}
+const downloadOne = (r) => downloadFile(async () => [pdfName(r) + '.pdf', await pdfOf(r)]);
+const downloadFolder = (p) =>
+  downloadFile(async () => {
+    if (p.entries.length > 5) toast('Préparation du dossier…');
+    const dir = safeName(p.name || '') || t('sans nom');
+    const used = new Map();
+    const files = [];
+    for (const r of [...p.entries].sort((a, b) => a.data.at - b.data.at)) {
+      const base = pdfName(r);
+      const n = (used.get(base) || 0) + 1;
+      used.set(base, n);
+      files.push({ name: `${dir}/${base}${n > 1 ? ` (${n})` : ''}.pdf`, blob: await pdfOf(r) });
+    }
+    return [dir + '.zip', await zip(files)];
+  });
+
 // Petit aperçu de la première page, comme une vignette de fichier.
 function thumbnail(r) {
   const layout = store.previewLayout();
@@ -385,6 +427,7 @@ export function historyView(nav) {
       [r.data.toPrint ? '🖨 Imprimer' : '🖨 Ré-imprimer', () => printIt(r)],
       ['↻ Renouveler', () => openEditor(r, true)],
       ['✎ Modifier', () => openEditor(r, false)],
+      ['⬇ Télécharger (PDF)', () => downloadOne(r)],
       [r.data.toPrint ? 'Marquer comme imprimée' : 'Remettre dans « À imprimer »', () => setPrinted(r.id, !!r.data.toPrint).then(paint)],
       ['Supprimer', () => delEntry(r), 'danger-text'],
     ]);
@@ -392,6 +435,7 @@ export function historyView(nav) {
     menu([
       ['Ouvrir', () => go(p.key)],
       p.name ? ['＋ Nouvelle ordonnance', () => newFor(p)] : null,
+      ['⬇ Télécharger le dossier', () => downloadFolder(p)],
       ['Supprimer le dossier', () => delPatient(p), 'danger-text'],
     ]);
   let keyOf = () => null;
@@ -589,7 +633,10 @@ export function historyView(nav) {
     else files.sort((a, b) => sortDate(b) - sortDate(a) || b.data.at - a.data.at);
     return [
       bar([['Historique', () => go(null)], [p.name || t('(sans nom)'), null]], {
-        actions: p.name ? h('button', { type: 'button', class: 'btn primary', onclick: () => newFor(p) }, '＋ Nouvelle ordonnance') : null,
+        actions: [
+          h('button', { type: 'button', class: 'btn', onclick: () => downloadFolder(p), title: 'Toutes les ordonnances de ce patient, en PDF, dans un fichier ZIP' }, '⬇ Télécharger le dossier'),
+          p.name ? h('button', { type: 'button', class: 'btn primary', onclick: () => newFor(p) }, '＋ Nouvelle ordonnance') : null,
+        ].filter(Boolean),
       }),
       h('div', { class: 'folder-info' }, icon('folder', 'c-folder'), h('span', null, [p.birthDate && t('Né(e) le') + ' ' + p.birthDate, p.insurance, countLabel(p.entries.length)].filter(Boolean).join(' · '))),
       p.name ? notesPanel(p) : null,
@@ -621,6 +668,7 @@ export function historyView(nav) {
         actions: [
           h('button', { type: 'button', class: 'btn', onclick: () => openEditor(r, false), title: 'Corriger cette ordonnance (même date) : elle est mise à jour, pas dupliquée' }, '✎ Modifier'),
           h('button', { type: 'button', class: 'btn', onclick: () => openEditor(r, true), title: 'Même ordonnance, datée d’aujourd’hui' }, '↻ Renouveler'),
+          h('button', { type: 'button', class: 'btn', onclick: () => downloadOne(r), title: 'Copie de l’ordonnance avec le formulaire, en PDF' }, '⬇ Télécharger'),
           h('button', { type: 'button', class: 'btn primary', onclick: () => printIt(r), title: r.data.toPrint ? null : 'Imprimer exactement la même ordonnance' }, r.data.toPrint ? '🖨 Imprimer' : '🖨 Ré-imprimer'),
         ],
       }),

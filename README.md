@@ -109,6 +109,11 @@ one device.
 computer signed in to the same account (the secretary's, for example) it appears within about
 20 seconds, with a count on the *Historique* tab: *Imprimer*, then confirm that it printed.
 
+## Downloading
+
+*Historique* › *Télécharger* saves one ordonnance as a PDF (with the form); on a patient's folder it saves a
+ZIP with one PDF per ordonnance. The files are not encrypted, and patient notes are not included.
+
 ## Styling the text
 
 While writing, click a box: a bar offers bold, underline, left/centre/right, font and size

@@ -72,6 +72,9 @@ Interface in French and English.
   a word in the 1st box, 2nd box always empty, then day/month/year (user's choice). The former single free text
   (`legacy` fields) still prints for old records; saved calibrations get the new boxes through `withDurations`.
   Dates are never stored in a template nor carried over by Renew. Print positions are estimated, not yet measured.
+- Downloads (`js/pdf.js`, no library, made on the device): an ordonnance = PDF with the drawn form (image, 300 dpi,
+  `previewLayout` positions), a patient folder = ZIP of those PDFs. Never includes the patient notes. Allowed for a
+  suspended doctor (reading). To print on the official form, always use Imprimer, not this PDF.
 - Per-box styling (`js/style.js`): bold, underline, font, size, left/centre/right. Order: the ordonnance or
   template (`doc.styles[fieldId]`, `med.styles[drug|dose|freq|duration]`, `med.styles.line.a` for the position
   of a whole medication line), then `settings.styles`, then the general settings. All text stays bold by
