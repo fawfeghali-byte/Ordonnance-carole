@@ -221,7 +221,8 @@ export function menuButton(items, title = 'Autres actions') {
     // Le bouton ⋯ lui-même gère l'ouverture/fermeture : on l'ignore ici.
     const onDoc = (ev) => !el.contains(ev.target) && !btn.contains(ev.target) && closeMenu();
     const onKey = (ev) => ev.key === 'Escape' && (closeMenu(), btn.focus());
-    const onMove = () => closeMenu();
+    // Un défilement déjà terminé peut encore envoyer un signal : on ne ferme que si le bouton a vraiment bougé.
+    const onMove = (ev) => (ev.type === 'resize' || Math.abs(btn.getBoundingClientRect().top - r.top) > 4) && closeMenu();
     // Fermeture au toucher / clic n'importe où ailleurs (plusieurs événements pour iPad, souris et clavier).
     const outside = ['pointerdown', 'mousedown', 'touchstart', 'focusin'];
     setTimeout(() => outside.forEach((t) => document.addEventListener(t, onDoc, { capture: true, passive: true })));
